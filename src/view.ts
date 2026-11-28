@@ -117,7 +117,19 @@ export function chatView(d: ViewDeps) {
     };
     // A card or a question waiting on the person comes first: a wakeup's card leaves its dots on (SPEC §4.1).
     if (t.needsInput) return span("waiting", "●", "Waiting on you");
-    if ((d.busy() && d.busyTopic() === t.n) || d.waking?.() === t.n) return span("running", "•••", "sha is working on it");
+    if ((d.busy() && d.busyTopic() === t.n) || d.waking?.() === t.n) {
+      const dots = span("running", "", "sha is working on it"); // the dots of "sha is working…", moving
+      // On the clock: the line is drawn again often, and a fresh element would start its blink over each time.
+      const at = Date.now() % 1200;
+      dots.append(
+        ...[0, 1, 2].map((i) => {
+          const dot = document.createElement("i");
+          dot.style.animationDelay = `${i * 200 - at}ms`;
+          return dot;
+        }),
+      );
+      return dots;
+    }
     const behind = behindWords(t);
     if (behind) return span("behind", "⏸", behind.icon);
     if (t.state === "scheduled" && t.schedule) {

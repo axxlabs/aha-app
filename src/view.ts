@@ -19,6 +19,7 @@ export interface ViewDeps {
   busy(): boolean; // a request or wakeup is running
   busyTopic(): number; // the topic it works in (0: not known)
   waking?(): number; // a topic that woke up on its own and works now (0: none): its line shows it, nothing else
+  behind?(n: number): number; // the topic n's message waits for (0: none), SPEC §4.1 "One run per topic"
   strip?(n: number, s: Schedule): HTMLElement; // a scheduled topic's strip (SPEC §4.1)
   remove?(n: number): void; // the open topic's Delete topic (SPEC §4.1)
   collapseAll?: HTMLElement; // [collapse all]: at the very end of the chat, while a topic is open
@@ -81,6 +82,30 @@ export function chatView(d: ViewDeps) {
   }
 
   /** A topic's state, as one icon on its line (SPEC §4.1 "Icons"). */
+  let listed: Topic[] = []; // the topics as last drawn
+
+  /** Why topic t's message hasn't been answered yet: another topic's run comes first. "" when it hasn't one. */
+  function behindWords(t: Topic): { icon: string; line: string } | null {
+    const a = d.behind?.(t.n) ?? 0;
+    if (!a) return null;
+    return listed.find((x) => x.n === a)?.needsInput
+      ? { icon: `Waiting for your answer in #${a}`, line: `sha will answer once you reply in #${a}.` }
+      : { icon: `Waiting for #${a} to finish`, line: `sha will answer once #${a} is done.` };
+  }
+
+  const behindLines = new Map<number, HTMLElement>();
+  function behindLine(n: number, text: string): HTMLElement {
+    let el = behindLines.get(n);
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "working behind";
+      el.setAttribute("role", "status");
+      behindLines.set(n, el);
+    }
+    if (el.textContent !== text) el.textContent = text;
+    return el;
+  }
+
   function stateIcon(t: Topic): HTMLElement | null {
     const span = (cls: string, text: string, label: string) => {
       const el = document.createElement("span");
@@ -93,6 +118,8 @@ export function chatView(d: ViewDeps) {
     // A card or a question waiting on the person comes first: a wakeup's card leaves its dots on (SPEC §4.1).
     if (t.needsInput) return span("waiting", "●", "Waiting on you");
     if ((d.busy() && d.busyTopic() === t.n) || d.waking?.() === t.n) return span("running", "•••", "sha is working on it");
+    const behind = behindWords(t);
+    if (behind) return span("behind", "⏸", behind.icon);
     if (t.state === "scheduled" && t.schedule) {
       return span("scheduled", t.schedule.paused ? "⏱" : `⏱ ${lineTime(t.schedule.next)}`, "Checks on its own");
     }
@@ -185,6 +212,8 @@ export function chatView(d: ViewDeps) {
     for (const p of pending.values()) if (p.topic === t.n) want.push(p.el);
     const working = d.busy() && d.busyTopic() === t.n;
     if (working) want.push(d.working);
+    const behind = working ? null : behindWords(t);
+    if (behind) want.push(behindLine(t.n, behind.line));
     want.push(d.composer);
     place(el, want);
     return el;
@@ -227,6 +256,7 @@ export function chatView(d: ViewDeps) {
     const all = [...items.values()];
     const states = new Map(all.filter((it) => it.t === "approval_state").map((it) => [String(it.id), String(it.state)]));
     const list = topicsOf(all, synced, new Set(states.keys()));
+    listed = list;
     const t = now();
     // Until the person chooses, the newest topic is open while it's going on (no break since its last message).
     if (!chosen) {

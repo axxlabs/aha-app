@@ -10,7 +10,7 @@ let n = 0;
 const me = (topic: number, ts: number, text: string, extra: Record<string, unknown> = {}) => ({ seq: ++n, ts, t: "msg", role: "me", text, topic, ...extra }) as Item;
 const aha = (topic: number, ts: number, text: string) => ({ seq: ++n, ts, t: "msg", role: "aha", text, topic }) as Item;
 
-function setup(now = T + 600, busyTopic = 0, waking = 0) {
+function setup(now = T + 600, busyTopic = 0, waking = 0, behind: Record<number, number> = {}) {
   n = 0;
   const col = document.createElement("div");
   const scroller = document.createElement("main");
@@ -44,6 +44,7 @@ function setup(now = T + 600, busyTopic = 0, waking = 0) {
     busy: () => busyTopic > 0,
     busyTopic: () => busyTopic,
     waking: () => waking,
+    behind: (x) => behind[x] ?? 0,
     opened: (x) => opened.push(x),
     now: () => now,
     frame: (fn) => fn(), // draw at once
@@ -113,6 +114,19 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
     expect(last.querySelector(".title")?.textContent).toBe("Dinner");
     expect(last.querySelector(".question")?.textContent).toBe("She offered 17:00. OK?");
     expect(last.querySelector(".state-icon.waiting")).not.toBeNull();
+  });
+
+  it("a topic whose message waits for another topic says which, and why, on its line and at its end", () => {
+    const { view, col } = setup(T + 600, 0, 0, { 2: 1 });
+    view.add([me(1, T, "book a table"), { seq: ++n, ts: T + 5, t: "approval", id: "c1", topic: 1 } as Item, me(2, T + 60, "weather?")]);
+    view.open(2);
+    const icon = (k: number) => [...col.querySelectorAll(".fold")].find((el) => el.querySelector(".title")?.textContent?.startsWith(k === 1 ? "book" : "weather"))?.querySelector(".state-icon");
+    expect(icon(1)?.classList.contains("waiting")).toBe(true); // its card waits on you
+    expect(icon(2)?.getAttribute("aria-label")).toBe("Waiting for your answer in #1");
+    expect(col.querySelector(".working.behind")?.textContent).toBe("sha will answer once you reply in #1.");
+    view.add([{ seq: ++n, ts: T + 70, t: "approval_state", id: "c1", state: "approved" } as Item]);
+    expect(icon(2)?.getAttribute("aria-label")).toBe("Waiting for #1 to finish");
+    expect(col.querySelector(".working.behind")?.textContent).toBe("sha will answer once #1 is done.");
   });
 
   it("shows a scheduled topic's next wake on its line", () => {

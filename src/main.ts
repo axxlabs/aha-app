@@ -260,6 +260,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
   const cards = new Map<string, { el: HTMLElement; resolved: boolean }>();
   let busy = false;
   let busyTopic = 0; // the topic sha works in (SPEC §4.1)
+  let behind = new Map<number, number>(); // topic → the topic its message waits for (SPEC §4.1)
   let wakingTopic = 0; // a topic that woke up on its own and works now: only its line shows it
   let historyStart = 1; // the first message the computer still holds (SPEC §3.8.1)
   // The chat view (src/view.ts): the items are its only state, and it draws everything from them.
@@ -276,6 +277,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     busy: () => busy,
     busyTopic: () => busyTopic,
     waking: () => wakingTopic,
+    behind: (n) => behind.get(n) ?? 0,
     strip: (n, sched) => scheduleStrip(client, n, sched, () => client.settings.dates ?? "short"),
     remove(n) {
       if (!confirm(`Delete topic #${n}? Its messages go from your computer and all your devices, and it stops anything it was checking on.`)) return;
@@ -552,6 +554,10 @@ async function chat(store: Store, identity: Identity): Promise<void> {
       // "Working" comes only from the computer (typing frames and the sync): no guessing from what arrives,
       // which turned it off at every message a task sends while it carries on (SPEC §3.3).
       if (live) view.invalidate(true);
+    },
+    waiting(list) {
+      behind = new Map(list.map((w) => [w.topic, w.behind]));
+      view.invalidate();
     },
     typing(on, queued, topic, wake) {
       if (wake) {

@@ -281,6 +281,15 @@ export function browserSites(raw: unknown): BrowserSite[] {
     .map((s) => ({ site: s.site, trusted: s.trusted === true, login_saved: s.login_saved === true }));
 }
 
+/** A topic whose message waits until the run in `behind` ends (SPEC §4.1 "One run per topic"). */
+export interface Behind {
+  topic: number;
+  behind: number;
+}
+
+const behinds = (list: unknown): Behind[] =>
+  Array.isArray(list) ? list.filter((w): w is Behind => typeof w?.topic === "number" && typeof w?.behind === "number") : [];
+
 export interface Events {
   item(it: Item, live: boolean): void;
   typing(on: boolean, queued?: boolean, topic?: number, wake?: boolean): void; // queued: waiting while someone else's request runs; topic: where; wake: a topic woke up on its own
@@ -290,6 +299,7 @@ export interface Events {
   historySettings(days: number | null): void;
   memories(items: { id: string; text: string }[], topics: { id: string; title: string; text: string; ts: number }[]): void;
   topics(list: TopicMeta[]): void; // every topic's title and state, with each sync (SPEC §4.1)
+  waiting?(list: Behind[]): void; // the topics whose message waits for another topic's run (SPEC §4.1)
   devices(items: { id: string; name: string; created: number; last_seen: number; this: boolean }[]): void;
   browser(sites: BrowserSite[]): void;
   connections(emails: string[]): void; // every connected account (SPEC §3.4 "Connections")
@@ -449,6 +459,10 @@ export class Client {
         if (Array.isArray(msg.topics)) this.on.topics(msg.topics.filter((m: { topic?: unknown }) => typeof m?.topic === "number"));
         // Whether a reply is owed now: the `typing` messages sent while this device was offline never came.
         if (typeof msg.working === "boolean") this.on.typing(msg.working);
+        if (Array.isArray(msg.waiting)) this.on.waiting?.(behinds(msg.waiting));
+        break;
+      case "waiting":
+        this.on.waiting?.(behinds(msg.topics));
         break;
       case "history_start":
         if (typeof msg.start === "number") await this.dropBefore(msg.start);

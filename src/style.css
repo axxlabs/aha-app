@@ -315,8 +315,8 @@ code.fp { font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; letter-
 .fold .question { flex-basis: 100%; padding-left: 18px; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fold .state-icon { flex: none; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
 .fold .state-icon.waiting { color: var(--accent); font-size: 14px; }
-.fold .state-icon.running { display: inline-flex; align-items: center; gap: 3px; }
-.fold .state-icon.running i { display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: var(--accent);
+.fold .state-icon.running { display: inline-flex; align-items: center; gap: 4px; }
+.fold .state-icon.running i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
   animation: blink 1.2s infinite both; }
 .fold .state-icon.behind { color: var(--muted); }
 .fold .state-icon.scheduled { color: var(--ink); opacity: .75; }

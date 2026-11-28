@@ -90,8 +90,9 @@ export function chatView(d: ViewDeps) {
       el.setAttribute("aria-label", label);
       return el;
     };
-    if ((d.busy() && d.busyTopic() === t.n) || d.waking?.() === t.n) return span("running", "•••", "sha is working on it");
+    // A card or a question waiting on the person comes first: a wakeup's card leaves its dots on (SPEC §4.1).
     if (t.needsInput) return span("waiting", "●", "Waiting on you");
+    if ((d.busy() && d.busyTopic() === t.n) || d.waking?.() === t.n) return span("running", "•••", "sha is working on it");
     if (t.state === "scheduled" && t.schedule) {
       return span("scheduled", t.schedule.paused ? "⏱" : `⏱ ${lineTime(t.schedule.next)}`, "Checks on its own");
     }

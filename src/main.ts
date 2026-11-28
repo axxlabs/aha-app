@@ -283,6 +283,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     },
     opened(n) {
       input.placeholder = n ? `Reply in #${n}…` : "New topic…";
+      queueMicrotask(() => setBusy(busy)); // Stop shows only in the topic sha works in
     },
   });
 
@@ -522,11 +523,12 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     banner.textContent = "Your sha computer is offline. What you write waits here and is sent when it's back.";
   }
 
-  // The send button turns into Stop while sha works, but only from 1.5 s after the last send, so a double tap
+  // The send button turns into Stop while sha works in the open topic (never in another one, nor in the bar for a
+  // new topic), but only from 1.5 s after the last send, so a double tap
   // or a second tap on Send never cancels the message just sent (SPEC §7.4).
   const STOP_GRACE = 1500;
   let lastSend = 0;
-  const stopMode = () => busy && !input.value.trim() && !photo && Date.now() - lastSend >= STOP_GRACE;
+  const stopMode = () => busy && view.opened() === busyTopic && !input.value.trim() && !photo && Date.now() - lastSend >= STOP_GRACE;
   function setBusy(on: boolean): void {
     if (on !== busy) view.invalidate(); // while sha works, the part going on doesn't fold
     busy = on;

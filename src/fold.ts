@@ -6,8 +6,6 @@
 import { formatDate } from "./markdown";
 import type { Item } from "./store";
 
-export const BREAK_SECONDS = 2 * 3600;
-
 /** A topic as the computer describes it (`topic` items and the sync's list, SPEC §6.5). */
 export interface TopicMeta {
   topic: number;
@@ -44,8 +42,6 @@ export interface Topic {
 
 /** An item the chat shows, as aha_local/folding.py SHOWN: a message, a card, a Details line, a thing done. */
 export const shown = (it: Item) => it.t === "msg" || it.t === "approval" || it.t === "steps" || it.t === "act";
-const sameDay = (a: number, b: number) => new Date(a * 1000).toDateString() === new Date(b * 1000).toDateString();
-export const isBreak = (before: number, after: number) => after - before >= BREAK_SECONDS || !sameDay(before, after);
 
 /** The first words of the person's first message: the title when the computer didn't give one. */
 function firstWords(items: Item[]): string {
@@ -114,7 +110,7 @@ export function lineTime(ts: number): string {
   return new Date(ts * 1000).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 }
 
-/** A day's heading in the chat (SPEC §7.4 "Folding"): "Today", "Yesterday", "Last week · <date>" for the five days
+/** A day's heading in the chat (SPEC §7.4 "Topics"): "Today", "Yesterday", "Last week · <date>" for the five days
  * before, then the date. */
 export function dayWords(ts: number, now: number): string {
   const d = new Date(ts * 1000);

@@ -10,7 +10,7 @@ let n = 0;
 const me = (topic: number, ts: number, text: string, extra: Record<string, unknown> = {}) => ({ seq: ++n, ts, t: "msg", role: "me", text, topic, ...extra }) as Item;
 const aha = (topic: number, ts: number, text: string) => ({ seq: ++n, ts, t: "msg", role: "aha", text, topic }) as Item;
 
-function setup(now = T + 600, busyTopic = 0, waking = 0, behind: Record<number, number> = {}) {
+function setup(busyTopic = 0, waking = 0, behind: Record<number, number> = {}) {
   n = 0;
   const col = document.createElement("div");
   const scroller = document.createElement("main");
@@ -47,7 +47,6 @@ function setup(now = T + 600, busyTopic = 0, waking = 0, behind: Record<number, 
     waking: () => waking,
     behind: (x) => behind[x] ?? 0,
     opened: (x) => opened.push(x),
-    now: () => now,
     frame: (fn) => fn(), // draw at once
   });
   /** What the chat shows: ▸title for a collapsed topic, ▾title for the open one, then its messages. */
@@ -78,7 +77,7 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
   });
 
   it("after a break nothing is open: the composer is at the bottom, for a new topic", () => {
-    const { view, shown, footer, composer } = setup(T + 4 * 3600);
+    const { view, shown, footer, composer } = setup();
     view.add([me(1, T, "order rice"), aha(1, T + 5, "ordered")]);
     expect(shown()).toEqual(["▸order rice"]);
     expect(view.opened()).toBe(null);
@@ -108,7 +107,7 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
   });
 
   it("a message sent with every topic collapsed opens the topic it started, once echoed", () => {
-    const { view, opened } = setup(T + 4 * 3600);
+    const { view, opened } = setup();
     view.add([me(1, T, "old")]);
     const el = document.createElement("div");
     view.sending("c1", el, 0);
@@ -118,7 +117,7 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
   });
 
   it("a topic with an open card is under Needs input, at the bottom, with the card's question", () => {
-    const { view, col } = setup(T + 4 * 3600);
+    const { view, col } = setup();
     view.add([me(1, T, "dinner with Natalia"), me(2, T + 60, "weather")]);
     view.add([{ seq: ++n, ts: T + 120, t: "topic", topic: 1, title: "Dinner", state: "waiting", question: "Which day?" } as Item]);
     view.add([{ seq: ++n, ts: T + 130, t: "approval", id: "c9", topic: 1, title: "She offered 17:00. OK?" } as Item]);
@@ -131,7 +130,7 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
   });
 
   it("a topic whose message waits for another topic says which, and why, on its line and at its end", () => {
-    const { view, col } = setup(T + 600, 0, 0, { 2: 1 });
+    const { view, col } = setup(0, 0, { 2: 1 });
     view.add([me(1, T, "book a table"), { seq: ++n, ts: T + 5, t: "approval", id: "c1", topic: 1 } as Item, me(2, T + 60, "weather?")]);
     view.open(2);
     const icon = (k: number) => [...col.querySelectorAll(".fold")].find((el) => el.querySelector(".title")?.textContent?.startsWith(k === 1 ? "book" : "weather"))?.querySelector(".state-icon");
@@ -144,7 +143,7 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
   });
 
   it("shows a scheduled topic's next wake on its line", () => {
-    const { view, col } = setup(T + 4 * 3600);
+    const { view, col } = setup();
     view.add([me(1, T, "parcel")]);
     view.topics([{ topic: 1, title: "Parcel", state: "scheduled", schedule: { waiting_for: "Parcel", prompt: "x", done_when: "delivered", every: 1800, next: T + 5 * 3600, checks: 2, paused: false } }]);
     expect(col.querySelector(".state-icon.scheduled")?.textContent).toMatch(/^⏱ \d/);
@@ -176,7 +175,7 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
   });
 
   it("a topic that woke up on its own shows moving dots on its line, and nothing else changes", () => {
-    const { view, col, footer } = setup(T + 4 * 3600, 0, 1);
+    const { view, col, footer } = setup(0, 1);
     view.add([me(1, T, "parcel"), me(2, T + 60, "weather")]);
     const line = [...col.querySelectorAll(".fold")].find((l) => l.querySelector(".title")?.textContent === "parcel");
     expect(line?.querySelector(".state-icon.running")).not.toBeNull();
@@ -270,6 +269,19 @@ describe("scrolling (2026-11-29: a message in a collapsed topic pulled the chat 
     expect(rowOf("▸topic 4") * 100 - s.top()).toBe(0); // still at the top of the screen
   });
 
+  it("keeps a topic's line where it was when it collapses (2026-11-29: it jumped to the end)", () => {
+    const { col, scroller, view, shown } = setup();
+    view.add([1, 2, 3, 4, 5, 6, 7, 8].map((t) => me(t, T + t, `topic ${t}`)));
+    view.add([2, 3, 4].map((k) => aha(3, T + 3 + k / 10, `reply ${k}`)));
+    view.draw();
+    const s = layout(col, scroller);
+    view.open(3);
+    const row = () => shown().indexOf("▾topic 3") >= 0 ? shown().indexOf("▾topic 3") : shown().indexOf("▸topic 3");
+    s.at(row() * 100 - 100); // its line a row from the top, the chat's end out of sight
+    view.open(null);
+    expect(row() * 100 - s.top()).toBe(100);
+  });
+
   it("follows new messages only when the chat is at its end", () => {
     const { col, scroller, view } = setup();
     view.add([1, 2, 3, 4, 5, 6].map((t) => me(t, T + t, `topic ${t}`)));
@@ -280,4 +292,13 @@ describe("scrolling (2026-11-29: a message in a collapsed topic pulled the chat 
     view.invalidate();
     expect(s.top()).toBe(scroller.scrollHeight - 300);
   });
+});
+
+it("keeps a message not delivered yet in sight under its topic's line when the topic is collapsed", () => {
+  const { view, shown } = setup();
+  view.add([me(1, T, "one"), me(2, T + 1, "two")]);
+  view.open(1);
+  view.sending("c1", Object.assign(document.createElement("div"), { className: "me", textContent: "on its way" }), 1);
+  view.open(null);
+  expect(shown()).toEqual(["▸one", "on its way", "▸two"]); // the message box is in the bar at the bottom
 });

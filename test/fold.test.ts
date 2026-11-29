@@ -72,3 +72,11 @@ describe("day headings (SPEC §7.4 \"Folding\")", () => {
     expect(dayWords(T - 7 * day, T)).toBe("Tue, 17 of Nov");
   });
 });
+
+describe("the idle line", () => {
+  it("says how long checks wait, as the computer says", async () => {
+    const { idleLine } = await import("../src/topics");
+    expect(idleLine(300)).toBe("Checks run after 5 minutes with no one using sha.");
+    expect(idleLine(60)).toBe("Checks run after a minute with no one using sha.");
+  });
+});

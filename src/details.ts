@@ -4,10 +4,11 @@
 import { type Client, type TraceEvent, traceTime } from "./client";
 import { h } from "./dom";
 
+// The computer's checks on a draft answer (aha_local/checks.py CLAIM_CHECKS, and a check's report in agent.py).
 const CHECKS: Record<string, string> = {
-  numbers: "a number it couldn't find on a page",
-  site: "it said it did something on a site without doing it",
-  blank: "it gave up on a new, blank browser window",
+  challenge: "it stopped at an \u201care you human?\u201d check without asking you to do it",
+  sign_in_page: "it stopped at a sign-in page without signing in",
+  report: "a background check ended without reporting what it found",
 };
 
 function seconds(ms: unknown): string {

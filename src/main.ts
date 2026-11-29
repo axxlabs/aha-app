@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Axxlabs Limited
 //
-// The sha app (SPEC §7.4): one GPT-style conversation with your own computer, end-to-end encrypted.
+// The sha app (SPEC §7.4): your topics with your own computer, one open at a time, end-to-end encrypted.
 
 import "./style.css";
 import { applyTheme } from "./themes";
@@ -15,12 +15,16 @@ import { statsPanel } from "./stats";
 import { type SettingsUi, openSettings } from "./settings";
 import { type MemoryUi, openMemory } from "./memory";
 import { dayWords } from "./fold";
-import { scheduleStrip } from "./topics";
+import { scheduleStrip, setIdleAfter } from "./topics";
 import { formatDate, render } from "./markdown";
 import { externalUrl, platform, standalone } from "./links";
 import { type Item, type Photo, Store } from "./store";
 
 const app = document.getElementById("app") as HTMLElement;
+
+/** An image the chat shows: only these types, as the computer sends them (aha_local/items.py IMAGE_TYPES). */
+const isImage = (img: { mime?: string; b64?: string } | undefined): img is { mime: string; b64: string } =>
+  !!img && /^image\/(png|jpeg|webp)$/.test(img.mime ?? "");
 
 // A photo for sha (SPEC §7.4): at most 1600 px on its longest side, re-encoded as JPEG, which also drops its
 // location and other metadata; smaller again if it's still over ~900 kB.
@@ -190,12 +194,6 @@ async function chat(store: Store, identity: Identity): Promise<void> {
   if (!state) return welcomeScreen(store);
   const ratchet = Ratchet.fromJSON(state);
   const settings: Settings = { ...DEFAULT_SETTINGS, ...((await store.get<Settings>("settings")) ?? {}) };
-  // Items cached before topics (SPEC §4.1) have none: drop them once, and the sync brings them back with theirs.
-  if ((await store.get<number>("items_v")) !== 2) {
-    await store.clearItems();
-    await store.put("last", 0);
-    await store.put("items_v", 2);
-  }
 
   // One tab at a time uses the ratchet (SPEC §6.3).
   if ("locks" in navigator) {
@@ -275,7 +273,6 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     footer,
   );
 
-  const cards = new Map<string, { el: HTMLElement; resolved: boolean }>();
   let busy = false;
   let busyTopic = 0; // the topic sha works in (SPEC §4.1)
   let behind = new Map<number, number>(); // topic → the topic its message waits for (SPEC §4.1)
@@ -290,7 +287,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     footer,
     collapseAll: collapseAllBtn,
     node,
-    resolve: (it, st) => applyState(String(it.id), st),
+    resolve: (_it, st, el) => applyState(el, st),
     dayLabel,
     busy: () => busy,
     busyTopic: () => busyTopic,
@@ -303,7 +300,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     },
     opened(n) {
       input.placeholder = n ? `Reply in #${n}…` : "New topic…";
-      queueMicrotask(() => setBusy(busy)); // Stop shows only in the topic sha works in
+      queueMicrotask(showStop); // Stop shows only in the topic sha works in
     },
   });
 
@@ -332,7 +329,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     if (it.t === "msg" && it.role === "me") {
       const el = h("div", { class: "me" }, String(it.text ?? ""));
       const img = it.image as { mime?: string; b64?: string } | undefined;
-      if (img && /^image\/(png|jpeg|webp)$/.test(img.mime ?? "")) el.prepend(h("img", { class: "photo", alt: "Your photo", src: `data:${img.mime};base64,${img.b64}` }));
+      if (isImage(img)) el.prepend(h("img", { class: "photo", alt: "Your photo", src: `data:${img.mime};base64,${img.b64}` }));
       return el;
     }
     if (it.t === "msg") {
@@ -340,7 +337,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
       const el = h("div", { class: "aha" });
       el.innerHTML = render(text, accounts); // html disabled; labels
       const img = it.image as { mime?: string; b64?: string } | undefined;
-      if (img && /^image\/(png|jpeg|webp)$/.test(img.mime ?? "")) el.append(h("img", { class: "shot", alt: "Screenshot", src: `data:${img.mime};base64,${img.b64}` }));
+      if (isImage(img)) el.append(h("img", { class: "shot", alt: "Screenshot", src: `data:${img.mime};base64,${img.b64}` }));
       // When it came, at its foot (SPEC §7.4): the open topic's line no longer says it.
       if (text.trim() || img) el.append(h("time", { class: "msg-time" }, stamp(it.ts)));
       const run = typeof it.run === "string" ? it.run : "";
@@ -354,16 +351,14 @@ async function chat(store: Store, identity: Identity): Promise<void> {
       return text.trim() || img ? el : null;
     }
     if (it.t === "approval") return approvalCard(it);
-    // A request's Details line (SPEC §7.4 "Details"): what the model is doing, live, closed until opened.
-    // Where a request's work starts: nothing shows there (SPEC §7.4).
+    // Where a request's work starts: nothing shows there; its Details line comes with the answer (SPEC §7.4).
     if (it.t === "steps") return null;
     // One thing a request did, where it happened (SPEC §7.4 "Action lines"): the computer's line, not the model's.
     if (it.t === "act" && typeof it.text === "string") return h("div", { class: "act", role: "note", "aria-label": "sha did" }, h("span", { class: "tick", "aria-hidden": "true" }, "✓"), it.text);
-    // A tool line from before Details lines: side info, not part of a reply.
-    return null;
+    return null; // not shown
   }
 
-  /** A message's time: HH:MM today, else its date too, in the device's date format. */
+  /** A message's time: HH:MM today, else its date too ("Wed, 2 of Dec 17:05"). */
   function stamp(ts: number): string {
     const d = new Date(ts * 1000);
     const clock = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
@@ -398,7 +393,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
       card.append(...infoPopup(why, "Why am I asked?"));
     }
     const img = it.image as { mime?: string; b64?: string } | undefined;
-    const shot = img && /^image\/(png|jpeg|webp)$/.test(img.mime ?? "") ? (h("img", { alt: "Screenshot of the page", src: `data:${img.mime};base64,${img.b64}` }) as HTMLImageElement) : null;
+    const shot = isImage(img) ? (h("img", { alt: "Screenshot of the page", src: `data:${img.mime};base64,${img.b64}` }) as HTMLImageElement) : null;
     // A check card (SPEC §3.4, §5.3): the person taps the screenshot where they'd click.
     const tapsAt = it.kind === "check" ? fields.findIndex((f) => f.kind === "taps") : -1;
     const taps: Tap[] = [];
@@ -519,21 +514,18 @@ async function chat(store: Store, identity: Identity): Promise<void> {
         dd.replaceChildren(inp);
       });
     }
-    cards.set(id, { el: card, resolved: false });
     return card;
   }
 
-  function applyState(id: string, st: string): void {
-    const c = cards.get(id);
-    if (!c || c.resolved) return;
-    c.resolved = true;
-    for (const b of c.el.querySelectorAll("button")) b.setAttribute("disabled", "");
-    for (const i of c.el.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")) {
+  /** A card's answer, on the card (the view calls it once per card). */
+  function applyState(card: HTMLElement, st: string): void {
+    for (const b of card.querySelectorAll("button")) b.setAttribute("disabled", "");
+    for (const i of card.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")) {
       i.setAttribute("disabled", "");
       if (i.type === "password" || i.autocomplete === "one-time-code") i.value = "";
     }
     const label: Record<string, string> = { approved: "✓ Approved", declined: "Declined", expired: "Expired", stopped: "Stopped", replaced: "Replaced by an edited version" };
-    const el = c.el.querySelector(".state");
+    const el = card.querySelector(".state");
     if (el) el.textContent = label[st] ?? st;
   }
 
@@ -550,15 +542,21 @@ async function chat(store: Store, identity: Identity): Promise<void> {
   const STOP_GRACE = 1500;
   let lastSend = 0;
   const stopMode = () => busy && view.opened() === busyTopic && !input.value.trim() && !photo && Date.now() - lastSend >= STOP_GRACE;
+  /** sha started or stopped working: "sha is working…" shows in its topic, drawn by the view (which follows only
+   * when the chat is at its end), and the send button may turn into Stop. */
   function setBusy(on: boolean): void {
-    if (on !== busy) view.invalidate(); // while sha works, the part going on doesn't fold
+    if (on !== busy) view.invalidate();
     busy = on;
     working.toggleAttribute("hidden", !on);
+    showStop();
+  }
+
+  /** The send button: Stop or Send (what's typed, the photo, the open topic, the grace after a send). */
+  function showStop(): void {
     const stop = stopMode();
     sendBtn.classList.toggle("stop", stop);
     sendBtn.replaceChildren(icon(stop ? ICONS.stop : ICONS.send));
     sendBtn.setAttribute("aria-label", stop ? "Stop" : "Send");
-    if (on && view.atBottom()) toBottom();
   }
 
   function showPending(cid: string, text: string, sent: boolean, image?: Photo, topic = 0): void {
@@ -568,13 +566,11 @@ async function chat(store: Store, identity: Identity): Promise<void> {
   }
 
   const client = new Client(store, identity, ratchet, settings, {
-    item(it, live) {
+    item(it) {
+      // Drawn on the next frame; it follows only if the chat is at its end (view.ts draw): reading up, or another
+      // topic, nothing moves (2026-11-29). "Working" comes only from the computer (typing frames and the sync),
+      // never guessed from what arrives (SPEC §3.3).
       view.add([it]);
-      // "Working" comes only from the computer (typing frames and the sync): no guessing from what arrives,
-      // which turned it off at every message a task sends while it carries on (SPEC §3.3). It follows only if
-      // the chat is at its end (view.ts draw): reading up, or another topic, nothing moves (2026-11-29: Run now
-      // on a check pulled the chat to the bottom, so did a message in a collapsed topic).
-      if (live) view.invalidate();
     },
     waiting(list) {
       behind = new Map(list.map((w) => [w.topic, w.behind]));
@@ -600,6 +596,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
       if (s.computer && !askedAccounts) {
         askedAccounts = true;
         void client.send({ t: "connections_request" });
+        void client.send({ t: "topic_idle" }); // how long checks wait for a quiet household (topics.ts)
       }
       for (const [, el] of view.pendingEntries()) {
         const note = el.querySelector(".note");
@@ -644,6 +641,9 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     },
     stats(s) {
       live.show(s);
+    },
+    idle(seconds) {
+      setIdleAfter(seconds);
     },
     report(msg) {
       settingsUi?.onReport(msg);
@@ -693,7 +693,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     const max = window.innerHeight * 0.4;
     input.style.height = `${Math.min(full, max)}px`;
     input.style.overflowY = full > max ? "auto" : "hidden";
-    setBusy(busy);
+    showStop();
   };
   input.addEventListener("input", grow);
   requestAnimationFrame(grow);
@@ -706,7 +706,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
       remove.onclick = () => setPhoto(null);
       attachment.append(h("img", { alt: "Photo to send", src: `data:${p.mime};base64,${p.b64}` }), remove);
     }
-    setBusy(busy);
+    showStop();
   }
   photoBtn.onclick = () => fileInput.click();
   fileInput.addEventListener("change", async () => {
@@ -766,7 +766,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     input.value = "";
     setPhoto(null);
     lastSend = Date.now();
-    setTimeout(() => setBusy(busy), STOP_GRACE + 50);
+    setTimeout(showStop, STOP_GRACE + 50);
     grow();
     const topic = view.opened() ?? 0; // the open topic, or a new one (SPEC §4.1 "Routing")
     const cid = await client.say(text, image, topic);
@@ -790,8 +790,8 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     closePanes();
     memoryUi = openMemory(client, () => (memoryUi = null));
   };
-  // A break can happen while the app is open in the background: fold when it's looked at again. Where it was
-  // scrolled stays (2026-11-29: switching desktops and back to the browser jumped the chat to its end).
+  // Looked at again: drawn again (a day may have turned, so "Today" and "Yesterday" move); where it was scrolled
+  // stays (2026-11-29: switching desktops and back to the browser jumped the chat to its end).
   document.addEventListener("visibilitychange", () => {
     watchStats();
     if (document.visibilityState !== "visible") return;

@@ -14,7 +14,7 @@ export interface ViewDeps {
   composer: HTMLElement; // the message box: inside the open topic, or in `footer` for a new topic
   footer: HTMLElement; // the bar at the bottom: shown only when every topic is collapsed
   node(it: Item): HTMLElement | null; // an item's element (null: not shown)
-  resolve(it: Item, state: string): void; // show a card's answer on its element
+  resolve(it: Item, state: string, el: HTMLElement): void; // show a card's answer on its element
   dayLabel(ts: number): string;
   busy(): boolean; // a request or wakeup is running
   busyTopic(): number; // the topic it works in (0: not known)
@@ -24,7 +24,6 @@ export interface ViewDeps {
   remove?(n: number): void; // the open topic's Delete topic (SPEC §4.1)
   collapseAll?: HTMLElement; // [collapse all]: at the very end of the chat, while a topic is open
   opened?(n: number | null): void; // the open topic changed (the composer's placeholder)
-  now?: () => number; // seconds (tests)
   frame?: (fn: () => void) => void; // requestAnimationFrame (tests: run now)
 }
 
@@ -39,12 +38,12 @@ export function chatView(d: ViewDeps) {
   const removers = new Map<number, HTMLElement>(); // each open topic's Delete topic button
   const answered = new Set<number>(); // cards already shown as answered
   const synced = new Map<number, TopicMeta>(); // the sync's list of topics (SPEC §6.5)
-  const now = d.now ?? (() => Date.now() / 1000);
   const frame = d.frame ?? ((fn: () => void) => requestAnimationFrame(fn));
   let open: number | null = null;
   let queued = false;
   let wantBottom = false;
   let scrollTo: number | null = null; // a topic just opened: its line comes to the top on the next draw
+  let collapsed: { n: number; top: number } | null = null; // a topic just collapsed: its line stays where it was
 
   const atBottom = () => d.scroller.scrollHeight - d.scroller.scrollTop - d.scroller.clientHeight < 80;
   const toBottom = () => (d.scroller.scrollTop = d.scroller.scrollHeight);
@@ -94,10 +93,14 @@ export function chatView(d: ViewDeps) {
 
   function setOpen(n: number | null): void {
     if (n === open) return;
+    // Collapsing keeps the topic's line where it is on screen, or at the top if it had scrolled above it
+    // (2026-11-29: collapsing jumped the chat to its end).
+    const was = open === null ? undefined : lines.get(open);
+    if (n === null && was) collapsed = { n: open as number, top: Math.max(8, was.getBoundingClientRect().top - d.scroller.getBoundingClientRect().top) };
     open = n;
     if (n !== null) scrollTo = n;
     d.opened?.(n);
-    invalidate(n === null);
+    invalidate();
   }
 
   function head(label: string): HTMLElement {
@@ -111,7 +114,6 @@ export function chatView(d: ViewDeps) {
     return el;
   }
 
-  /** A topic's state, as one icon on its line (SPEC §4.1 "Icons"). */
   let listed: Topic[] = []; // the topics as last drawn
 
   /** Why topic t's message hasn't been answered yet: another topic's run comes first. "" when it hasn't one. */
@@ -136,6 +138,7 @@ export function chatView(d: ViewDeps) {
     return el;
   }
 
+  /** A topic's state, as one icon on its line (SPEC §4.1 "Icons"). */
   function stateIcon(t: Topic): HTMLElement | null {
     const span = (cls: string, text: string, label: string) => {
       const el = document.createElement("span");
@@ -263,7 +266,7 @@ export function chatView(d: ViewDeps) {
       const state = it.t === "approval" ? states.get(String(it.id)) : undefined;
       if (state && !answered.has(it.seq)) {
         answered.add(it.seq);
-        d.resolve(it, state);
+        d.resolve(it, state, node);
       }
     }
     for (const p of pending.values()) if (p.topic === t.n) want.push(p.el);
@@ -315,7 +318,6 @@ export function chatView(d: ViewDeps) {
     const states = new Map(all.filter((it) => it.t === "approval_state").map((it) => [String(it.id), String(it.state)]));
     const list = topicsOf(all, synced, new Set(states.keys()));
     listed = list;
-    const t = now();
     if (open !== null && !list.some((x) => x.n === open) && ![...pending.values()].some((p) => p.topic === open)) {
       open = null; // its history was cleared
       d.opened?.(null);
@@ -323,7 +325,14 @@ export function chatView(d: ViewDeps) {
     const want: Node[] = [];
     for (const g of groups(list, d.dayLabel)) {
       want.push(head(g.label));
-      for (const topic of g.topics) want.push(topic.n === open ? box(topic, states) : line(topic));
+      for (const topic of g.topics) {
+        if (topic.n === open) {
+          want.push(box(topic, states));
+          continue;
+        }
+        // A message sent in it and not delivered yet stays in sight under its line when it's collapsed.
+        want.push(line(topic), ...[...pending.values()].filter((p) => p.topic === topic.n).map((p) => p.el));
+      }
     }
     const fresh = [...pending.values()].filter((p) => !p.topic || !list.some((x) => x.n === p.topic));
     want.push(...fresh.map((p) => p.el));
@@ -336,13 +345,18 @@ export function chatView(d: ViewDeps) {
     d.footer.hidden = open !== null;
     const opened = scrollTo === null ? undefined : lines.get(scrollTo);
     scrollTo = null;
-    if (opened?.isConnected) {
+    const shut = collapsed && lines.get(collapsed.n);
+    const shutTop = collapsed?.top ?? 0;
+    collapsed = null;
+    if (shut && d.col.contains(shut)) {
+      d.scroller.scrollTop += shut.getBoundingClientRect().top - d.scroller.getBoundingClientRect().top - shutTop;
+    } else if (opened?.isConnected) {
       d.scroller.scrollTop += opened.getBoundingClientRect().top - d.scroller.getBoundingClientRect().top - 8;
     } else if (stick) toBottom();
     else if (!keep(before)) d.scroller.scrollTop = d.scroller.scrollHeight - fromBottom; // what's on screen stays put
   }
 
-  /** Draw on the next frame; `bottom`: then scroll to the end (a message sent from here, a topic collapsed). */
+  /** Draw on the next frame; `bottom`: then scroll to the end (a message sent from here). */
   function invalidate(bottom = false): void {
     wantBottom ||= bottom;
     if (queued) return;
@@ -379,7 +393,9 @@ export function chatView(d: ViewDeps) {
             if (x.topic !== it.topic || x.t === "topic") continue;
             items.delete(seq);
             els.delete(seq);
+            answered.delete(seq);
           }
+          for (const m of [lines, boxes, strips, removers, behindLines]) m.delete(it.topic);
           if (open === it.topic) {
             open = null;
             d.opened?.(null);

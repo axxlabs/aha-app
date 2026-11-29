@@ -36,8 +36,19 @@ export function nextWords(s: Pick<Schedule, "next" | "paused">, now: number, whe
   return s.next <= now ? "Next check when sha is idle" : `Next check ${when(s.next)}`;
 }
 
-/** The idle line (SPEC §3.4): checks wait for a quiet household. */
-export const IDLE_LINE = "Checks run after 5 minutes with no one using sha.";
+/** The idle line (SPEC §3.4): checks wait for a quiet household, as long as the computer says (`topic_idle`);
+ * 5 minutes until it has. */
+let idleAfter = 300;
+export function idleLine(seconds = idleAfter): string {
+  const m = Math.max(1, Math.round(seconds / 60));
+  return `Checks run after ${m === 1 ? "a minute" : `${m} minutes`} with no one using sha.`;
+}
+
+/** The computer said how long checks wait: every strip shown says it too. */
+export function setIdleAfter(seconds: number): void {
+  idleAfter = seconds;
+  for (const el of document.querySelectorAll(".idle-line")) el.textContent = idleLine();
+}
 
 export function scheduleStrip(client: Client, n: number, s: Schedule): HTMLElement {
   const when = (epoch: number) => {
@@ -50,7 +61,7 @@ export function scheduleStrip(client: Client, n: number, s: Schedule): HTMLEleme
   const run = h("button", { class: "run", type: "button" }, "Run now");
   const edit = h("button", { class: "run", type: "button" }, "Edit");
   const stop = h("button", { class: "run quiet", type: "button" }, "Stop");
-  const about = h("details", {}, h("summary", {}, `Waiting for: ${s.waiting_for}`), h("p", {}, s.prompt), h("p", { class: "fine" }, IDLE_LINE));
+  const about = h("details", {}, h("summary", {}, `Waiting for: ${s.waiting_for}`), h("p", {}, s.prompt), h("p", { class: "fine idle-line" }, idleLine()));
   const strip = h("div", { class: "strip", role: "group", "aria-label": `Topic ${n} checks on its own` }, line, about, h("div", { class: "strip-actions" }, run, edit, stop));
   run.onclick = async () => {
     run.setAttribute("disabled", "");

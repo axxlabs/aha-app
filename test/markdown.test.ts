@@ -49,14 +49,9 @@ describe("dates", () => {
     expect(html).not.toContain("label date");
     expect(html).toContain("Sync with Natalia on Sunday 29/11/2026 at 17:00; the play is 2026-11-27");
   });
-  it("formats as the person chose", () => {
-    const d = new Date(2026, 11, 2);
+  it("writes the app's dates as \"Wed, 2 of Dec\", with the year only when it isn't this year", () => {
     const now = new Date(2026, 10, 24);
-    expect(formatDate(d, "short", now)).toBe("Wed, 2 of Dec");
-    expect(formatDate(d, "day", now)).toBe("Wed 2 Dec");
-    expect(formatDate(d, "long", now)).toBe("Wednesday 2 December");
-    expect(formatDate(d, "plain", now)).toBe("2 Dec 2026");
-    expect(formatDate(d, "numeric", now)).toBe("02/12/2026");
-    expect(formatDate(new Date(2027, 0, 1), "short", now)).toBe("Fri, 1 of Jan 2027");
+    expect(formatDate(new Date(2026, 11, 2), now)).toBe("Wed, 2 of Dec");
+    expect(formatDate(new Date(2027, 0, 1), now)).toBe("Fri, 1 of Jan 2027");
   });
 });

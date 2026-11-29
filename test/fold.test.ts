@@ -67,8 +67,8 @@ describe("day headings (SPEC §7.4 \"Folding\")", () => {
     const day = 24 * 60 * min;
     expect(dayWords(T, T + 5 * 60 * min)).toBe("Today");
     expect(dayWords(T - 9 * 60 * min - 1, T)).toBe("Yesterday"); // a second before midnight is another day
-    expect(dayWords(T - 2 * day, T, "plain")).toBe("Last week · 22 Nov 2026");
-    expect(dayWords(T - 6 * day, T, "plain")).toBe("Last week · 18 Nov 2026");
-    expect(dayWords(T - 7 * day, T, "plain")).toBe("17 Nov 2026");
+    expect(dayWords(T - 2 * day, T)).toBe("Last week · Sun, 22 of Nov");
+    expect(dayWords(T - 6 * day, T)).toBe("Last week · Wed, 18 of Nov");
+    expect(dayWords(T - 7 * day, T)).toBe("Tue, 17 of Nov");
   });
 });

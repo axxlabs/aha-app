@@ -289,7 +289,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     busyTopic: () => busyTopic,
     waking: () => wakingTopic,
     behind: (n) => behind.get(n) ?? 0,
-    strip: (n, sched) => scheduleStrip(client, n, sched, () => client.settings.dates ?? "short"),
+    strip: (n, sched) => scheduleStrip(client, n, sched),
     remove(n) {
       if (!confirm(`Delete topic #${n}? Its messages go from your computer and all your devices, and it stops anything it was checking on.`)) return;
       void client.send({ t: "topic_delete", topic: n });
@@ -303,7 +303,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
   const toBottom = view.toBottom;
 
   function dayLabel(ts: number): string {
-    return dayWords(ts, Date.now() / 1000, client.settings.dates);
+    return dayWords(ts, Date.now() / 1000);
   }
 
   /** Live diagnostics only while the app is on screen (SPEC §7.4): each reading is a saved step of the device's
@@ -320,7 +320,6 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     accounts = list;
     view.remake((it) => it.t === "msg" && it.role === "aha"); // drawn again with the labels
   }
-  window.addEventListener("aha-dates", () => view.remake((it) => it.t === "msg" && it.role === "aha"));
 
   function node(it: Item): HTMLElement | null {
     if (it.t === "msg" && it.role === "me") {
@@ -361,7 +360,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
   function stamp(ts: number): string {
     const d = new Date(ts * 1000);
     const clock = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-    return new Date().toDateString() === d.toDateString() ? clock : `${formatDate(d, client.settings.dates)} ${clock}`;
+    return new Date().toDateString() === d.toDateString() ? clock : `${formatDate(d)} ${clock}`;
   }
 
   function approvalCard(it: Item): HTMLElement {

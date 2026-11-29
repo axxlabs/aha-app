@@ -74,36 +74,16 @@ md.core.ruler.push("email_labels", (state) => {
   }
 });
 
-// The app's own dates (SPEC §7.4 "Labels"): day headings, message times, the memory list, in the person's format.
+// The app's own dates (SPEC §7.4 "Labels"): day headings, message times, the memory list, as "Wed, 2 of Dec".
 // A reply's dates show as sha wrote them (its date labels went 2026-11-29).
-export type DateFormat = "short" | "day" | "long" | "plain" | "numeric";
-export const DATE_FORMATS: [DateFormat, string][] = [
-  ["short", "Wed, 2 of Dec"],
-  ["day", "Wed 2 Dec"],
-  ["long", "Wednesday 2 December"],
-  ["plain", "2 Dec 2026"],
-  ["numeric", "02/12/2026"],
-];
-const WD = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** A date as the person likes it; the year only when it isn't this year (always in "plain" and "numeric"). */
-export function formatDate(d: Date, format: DateFormat = "short", now = new Date()): string {
-  const wd = WD[d.getDay()], mon = MON[d.getMonth()], day = d.getDate(), year = d.getFullYear();
+/** A date as "Wed, 2 of Dec"; the year only when it isn't this year. */
+export function formatDate(d: Date, now = new Date()): string {
+  const year = d.getFullYear();
   const other = year !== now.getFullYear() ? ` ${year}` : "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  switch (format) {
-    case "day":
-      return `${wd.slice(0, 3)} ${day} ${mon.slice(0, 3)}${other}`;
-    case "long":
-      return `${wd} ${day} ${mon}${other}`;
-    case "plain":
-      return `${day} ${mon.slice(0, 3)} ${year}`;
-    case "numeric":
-      return `${pad(day)}/${pad(d.getMonth() + 1)}/${year}`;
-    default:
-      return `${wd.slice(0, 3)}, ${day} of ${mon.slice(0, 3)}${other}`;
-  }
+  return `${WD[d.getDay()]}, ${d.getDate()} of ${MON[d.getMonth()]}${other}`;
 }
 
 /** A reply as safe HTML; `accounts`: the person's connected addresses, tagged in their own colour. */

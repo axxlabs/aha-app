@@ -39,11 +39,11 @@ export function nextWords(s: Pick<Schedule, "next" | "paused">, now: number, whe
 /** The idle line (SPEC §3.4): checks wait for a quiet household. */
 export const IDLE_LINE = "Checks run after 5 minutes with no one using sha.";
 
-export function scheduleStrip(client: Client, n: number, s: Schedule, dates: () => Parameters<typeof formatDate>[1]): HTMLElement {
+export function scheduleStrip(client: Client, n: number, s: Schedule): HTMLElement {
   const when = (epoch: number) => {
     const d = new Date(epoch * 1000);
     const clock = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-    return new Date().toDateString() === d.toDateString() ? clock : `${formatDate(d, dates())} ${clock}`;
+    return new Date().toDateString() === d.toDateString() ? clock : `${formatDate(d)} ${clock}`;
   };
   const ends = s.done_when === "never" ? "until you stop it" : `until ${s.done_when}`;
   const line = h("p", { class: "strip-line" }, h("b", {}, nextWords(s, Date.now() / 1000, when)), ` · ${everyWords(s)}, ${ends}`);
@@ -87,7 +87,7 @@ export function scheduleStrip(client: Client, n: number, s: Schedule, dates: () 
       h("div", { class: "task-edit-actions" }, back, save),
     );
     strip.replaceChildren(form);
-    back.onclick = () => strip.replaceWith(scheduleStrip(client, n, s, dates));
+    back.onclick = () => strip.replaceWith(scheduleStrip(client, n, s));
     save.onclick = async () => {
       const minutes = Number(every.value);
       const next = fromLocalInput(nextAt.value);

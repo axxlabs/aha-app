@@ -3,7 +3,7 @@
 // Topics (SPEC §4.1, §7.4): every chat item belongs to a numbered topic. The chat is the list of topics, oldest to
 // newest by their last message, grouped by that day (…, Yesterday, Today); the topics waiting on the person come
 // last, under Needs input, right above the composer. One topic is open at a time; the rest are one line each.
-import { type DateFormat, formatDate } from "./markdown";
+import { formatDate } from "./markdown";
 import type { Item } from "./store";
 
 export const BREAK_SECONDS = 2 * 3600;
@@ -115,14 +115,14 @@ export function lineTime(ts: number): string {
 }
 
 /** A day's heading in the chat (SPEC §7.4 "Folding"): "Today", "Yesterday", "Last week · <date>" for the five days
- * before, then the date, in the device's date format. */
-export function dayWords(ts: number, now: number, format: DateFormat = "short"): string {
+ * before, then the date. */
+export function dayWords(ts: number, now: number): string {
   const d = new Date(ts * 1000);
   const n = new Date(now * 1000);
   const midnight = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const days = Math.round((midnight(n) - midnight(d)) / 86_400_000);
   if (days === 0) return "Today";
   if (days === 1) return "Yesterday";
-  const date = formatDate(d, format, n);
+  const date = formatDate(d, n);
   return days > 1 && days < 7 ? `Last week · ${date}` : date;
 }

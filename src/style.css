@@ -82,7 +82,6 @@ a { color: inherit; text-underline-offset: 3px; }
   font-size: .94em; white-space: nowrap; }
 /* The person's own account: a faint accent tint, set apart from other people's addresses. */
 .label.mine { background: var(--accent-soft); }
-.segmented.wrap { flex-wrap: wrap; }
 .aha p { margin: 0 0 .6em; } .aha p:last-child { margin-bottom: 0; }
 .aha ul, .aha ol { margin: .2em 0 .6em; padding-left: 1.3em; }
 .aha code { background: var(--soft); padding: 1px 5px; border-radius: 5px; font-size: .92em; }

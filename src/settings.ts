@@ -3,7 +3,6 @@
 // Settings (SPEC §7.4), and the problem report view inside it (§7.7).
 import { APPEARANCES, THEMES, applyTheme } from "./themes";
 import { APP_VERSION, type BrowserSite, type Client, HISTORY_CHOICES, type ModelChoice, shortFingerprint } from "./client";
-import { DATE_FORMATS, formatDate } from "./markdown";
 import { BUILD, ICONS, h, icon, openSheet } from "./dom";
 import { b64urlDecode } from "./crypto";
 import type { Store } from "./store";
@@ -136,19 +135,6 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
   const notify = h("button", { class: "btn", type: "button" }, client.settings.notifications ? "On" : "Turn on");
   // Open links (links.ts): only the installed app on a phone can choose.
   const linkModes = h("div", { class: "segmented", role: "radiogroup", "aria-label": "Open links" });
-  // Dates (SPEC §7.4 "Labels"): how the app's own dates read (day headings, times), on this device.
-  const dateModes = h("div", { class: "segmented wrap", role: "radiogroup", "aria-label": "Dates" });
-  for (const [id] of DATE_FORMATS) {
-    const sample = formatDate(new Date(), id);
-    const b = h("button", { type: "button", role: "radio", "aria-checked": String(id === (client.settings.dates ?? "short")) }, sample);
-    b.onclick = async () => {
-      for (const o of dateModes.children) o.setAttribute("aria-checked", String(o === b));
-      client.settings = { ...client.settings, dates: id };
-      await store.put("settings", client.settings);
-      window.dispatchEvent(new Event("aha-dates")); // the chat draws its replies again
-    };
-    dateModes.append(b);
-  }
   for (const [id, name] of [["app", "In the app"], ["browser", "In my browser"]] as const) {
     const b = h("button", { type: "button", role: "radio", "aria-checked": String(id === (client.settings.links ?? "app")) }, name);
     b.onclick = async () => {
@@ -236,7 +222,6 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
         h("h4", {}, "This device"),
         h("div", { class: "row" }, h("span", {}, "Notifications", h("small", {}, "They only say “New message from sha”.")), notify),
         h("div", { class: "row col-row" }, h("span", {}, "Open links", h("small", {}, "In the installed app on a phone: over the app, or in your phone's browser.")), linkModes),
-        h("div", { class: "row col-row" }, h("span", {}, "Dates", h("small", {}, "How the app's dates read, on this device.")), dateModes),
         h("div", { class: "row" }, h("span", {}, "Unpair this device", h("small", {}, "Deletes its keys and cached messages.")), unpair),
       ),
       h("section", {}, h("h4", {}, "Appearance"), modes),

@@ -62,7 +62,7 @@ export function openMemory(client: Client, onClose: () => void): MemoryUi {
               h(
                 "header",
                 {},
-                h("div", {}, h("b", {}, t.title || "Untitled"), h("time", {}, t.ts ? formatDate(new Date(t.ts * 1000), client.settings.dates) : "Earlier")),
+                h("div", {}, h("b", {}, t.title || "Untitled"), h("time", {}, t.ts ? formatDate(new Date(t.ts * 1000)) : "Earlier")),
                 forgetButton(t.id, `what sha remembers of “${t.title || "this topic"}”`),
               ),
               h("p", {}, t.text),

@@ -790,11 +790,12 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     closePanes();
     memoryUi = openMemory(client, () => (memoryUi = null));
   };
-  // A break can happen while the app is open in the background: fold when it's looked at again.
+  // A break can happen while the app is open in the background: fold when it's looked at again. Where it was
+  // scrolled stays (2026-11-29: switching desktops and back to the browser jumped the chat to its end).
   document.addEventListener("visibilitychange", () => {
     watchStats();
     if (document.visibilityState !== "visible") return;
-    view.invalidate(true);
+    view.invalidate();
   });
 
   // keep the cache window: prune every hour while open

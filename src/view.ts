@@ -342,7 +342,7 @@ export function chatView(d: ViewDeps) {
     else if (!keep(before)) d.scroller.scrollTop = d.scroller.scrollHeight - fromBottom; // what's on screen stays put
   }
 
-  /** Draw on the next frame; `bottom`: then scroll to the end (a new message, coming back to the app). */
+  /** Draw on the next frame; `bottom`: then scroll to the end (a message sent from here, a topic collapsed). */
   function invalidate(bottom = false): void {
     wantBottom ||= bottom;
     if (queued) return;

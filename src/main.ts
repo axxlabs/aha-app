@@ -739,17 +739,26 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     if (e.key.length !== 1 || takesText(document.activeElement) || document.querySelector("dialog[open]")) return;
     input.focus(); // the key lands in the box: focus moves before the browser inserts it
   });
+  // An image pasted attaches as the photo, the message box focused or not (2026-11-29: pasting one into the box
+  // did nothing: it takes text, so this stood back, and a text box drops an image).
   document.addEventListener("paste", (e) => {
-    if (takesText(document.activeElement) || document.querySelector("dialog[open]")) return;
+    const inBox = document.activeElement === input;
+    if ((!inBox && takesText(document.activeElement)) || document.querySelector("dialog[open]")) return;
     const data = e.clipboardData;
     if (!data) return;
-    const file = [...data.files].find((f) => f.type.startsWith("image/"));
-    e.preventDefault();
-    input.focus();
+    const file =
+      [...data.files].find((f) => f.type.startsWith("image/")) ??
+      [...data.items].find((i) => i.kind === "file" && i.type.startsWith("image/"))?.getAsFile() ??
+      undefined;
     if (file) {
+      e.preventDefault();
+      input.focus();
       void shrinkPhoto(file).then(setPhoto, () => void tell("That photo couldn't be used. Try another one, or a screenshot of it."));
       return;
     }
+    if (inBox) return; // text into the box itself: the browser pastes it
+    e.preventDefault();
+    input.focus();
     const text = data.getData("text/plain");
     if (!text) return;
     const at = input.selectionStart ?? input.value.length;

@@ -248,8 +248,15 @@ async function chat(store: Store, identity: Identity): Promise<void> {
   collapseAllBtn.onclick = () => view.open(null);
   if (desktop) {
     document.addEventListener("keydown", (e) => {
-      // A dialog or popup open takes Escape itself.
-      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]")) return;
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      // Settings or Memories open: the first Escape closes it, wherever the focus is; the next collapses
+      // (2026-11-29: with the focus in the chat, Escape did nothing while Settings was open beside it).
+      if (settingsUi || memoryUi) {
+        e.preventDefault();
+        closePanes();
+        return;
+      }
+      if (document.querySelector("dialog[open]")) return; // any other dialog or popup takes Escape itself
       if (view.opened() === null) return;
       e.preventDefault();
       view.open(null);

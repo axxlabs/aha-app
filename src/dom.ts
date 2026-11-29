@@ -110,7 +110,10 @@ export function openSheet(label: string, content: Node, onClose: () => void): { 
     shut();
   });
   dialog.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !dialog.matches(":modal")) shut();
+    if (e.key === "Escape" && !dialog.matches(":modal")) {
+      e.preventDefault(); // this Escape closed the pane: it doesn't also collapse the open topic
+      shut();
+    }
   });
   return { dialog, shut };
 }

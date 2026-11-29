@@ -3,7 +3,7 @@
 // A topic that checks on its own (SPEC §4.1 "No Tasks pane"): under its title, a strip with when it wakes next,
 // how often and until what, and Run now, Edit and Stop; the person's own actions, so no card.
 import type { Client } from "./client";
-import { h } from "./dom";
+import { ask, h } from "./dom";
 import type { Schedule } from "./fold";
 import { formatDate } from "./markdown";
 
@@ -72,7 +72,7 @@ export function scheduleStrip(client: Client, n: number, s: Schedule): HTMLEleme
     }
   };
   stop.onclick = async () => {
-    if (!confirm(`Stop topic ${n} checking on its own?`)) return;
+    if (!(await ask(`Stop topic ${n} checking on its own?`, "Stop checking"))) return;
     stop.setAttribute("disabled", "");
     if (!(await client.send({ t: "topic_stop", topic: n }))) stop.removeAttribute("disabled");
   };

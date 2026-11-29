@@ -3,7 +3,7 @@
 // Settings (SPEC §7.4), and the problem report view inside it (§7.7).
 import { APPEARANCES, THEMES, applyTheme } from "./themes";
 import { APP_VERSION, type BrowserSite, type Client, HISTORY_CHOICES, type ModelChoice, shortFingerprint } from "./client";
-import { BUILD, ICONS, h, icon, openSheet } from "./dom";
+import { BUILD, ICONS, ask, h, icon, openSheet, tell } from "./dom";
 import { b64urlDecode } from "./crypto";
 import type { Store } from "./store";
 export interface SettingsUi {
@@ -264,7 +264,7 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
     const days = keep.value === "forever" ? null : Number(keep.value);
     const shorter = days !== null && (client.settings.historyDays == null || days < client.settings.historyDays);
     const label = keep.selectedOptions[0]?.textContent ?? "";
-    if (shorter && !confirm(`Keep ${label.toLowerCase()} of history? Anything older is deleted from your computer now.`)) {
+    if (shorter && !(await ask(`Keep ${label.toLowerCase()} of history? Anything older is deleted from your computer now.`, `Keep ${label.toLowerCase()}`))) {
       showKeep(client.settings.historyDays);
       return;
     }
@@ -276,7 +276,7 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
     }
   };
   clearHistory.onclick = async () => {
-    if (!confirm("Delete every topic and its messages from your computer and all your devices, and stop everything sha was checking on? Memories and sign-ins stay.")) return;
+    if (!(await ask("Delete every topic and its messages from your computer and all your devices, and stop everything sha was checking on? Memories and sign-ins stay.", "Clear chat history"))) return;
     clearHistory.disabled = true;
     if (await client.send({ t: "history_clear" })) clearHistory.textContent = "Chat history cleared";
     else {
@@ -300,11 +300,11 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
     if (e.key === "Enter") trustBtn.click();
   });
   clearBrowser.onclick = async () => {
-    if (!confirm("Clear everything sha's browser remembers? Every site is forgotten: you'll be signed out everywhere, saved logins are deleted and no site stays trusted.")) return;
+    if (!(await ask("Clear everything sha's browser remembers? Every site is forgotten: you'll be signed out everywhere, saved logins are deleted and no site stays trusted.", "Clear browser data"))) return;
     clearBrowser.disabled = true;
     if (!(await client.send({ t: "browser_clear" }))) {
       clearBrowser.disabled = false;
-      alert("Your computer is offline: try again when it's back.");
+      void tell("Your computer is offline: try again when it's back.");
     }
   };
   notify.onclick = async () => {
@@ -335,7 +335,7 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
     inner.append(report.el);
   };
   unpair.onclick = async () => {
-    if (!confirm("Unpair this device? It won't be able to reach sha any more, and its keys and cached messages will be deleted. Pair it again with a new QR code.")) return;
+    if (!(await ask("Unpair this device? It won't be able to reach sha any more, and its keys and cached messages will be deleted. Pair it again with a new QR code.", "Unpair"))) return;
     await client.send({ t: "revoke_device", device: client.dev });
     client.stop();
     await store.wipe();
@@ -378,11 +378,11 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
       const rows = emails.map((email) => {
         const btn = h("button", { class: "btn danger", type: "button" }, "Disconnect");
         btn.onclick = async () => {
-          if (!confirm(`Disconnect ${email}? sha won't be able to use its email or calendar until it's connected again.`)) return;
+          if (!(await ask(`Disconnect ${email}? sha won't be able to use its email or calendar until it's connected again.`, "Disconnect"))) return;
           btn.setAttribute("disabled", "");
           if (!(await client.send({ t: "email_disconnect", email }))) {
             btn.removeAttribute("disabled");
-            alert("Your computer is offline: try again when it's back.");
+            void tell("Your computer is offline: try again when it's back.");
           }
         };
         return h("div", { class: "row" }, h("span", {}, email, h("small", {}, "Google: Gmail and Calendar")), btn);
@@ -401,7 +401,7 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
           ? list.map((s) => {
               const forget = h("button", { class: "btn", type: "button" }, "Forget");
               forget.onclick = async () => {
-                if (!confirm(`Forget ${s.site}? You'll be signed out there${s.login_saved ? ", its saved login is deleted" : ""}${s.trusted ? ", and it's no longer trusted" : ""}.`)) return;
+                if (!(await ask(`Forget ${s.site}? You'll be signed out there${s.login_saved ? ", its saved login is deleted" : ""}${s.trusted ? ", and it's no longer trusted" : ""}.`, "Forget"))) return;
                 forget.setAttribute("disabled", "");
                 if (!(await client.send({ t: "browser_forget", site: s.site }))) forget.removeAttribute("disabled");
               };
@@ -409,7 +409,7 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
               const login = h("input", { type: "checkbox", "aria-label": `Saved login for ${s.site}` }) as HTMLInputElement;
               login.checked = true;
               login.onchange = async () => {
-                if (!confirm(`Forget the saved login for ${s.site}?`)) {
+                if (!(await ask(`Forget the saved login for ${s.site}?`, "Forget login"))) {
                   login.checked = true;
                   return;
                 }
@@ -449,7 +449,7 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
           b.onclick = d.this
             ? () => unpair.click()
             : async () => {
-                if (confirm(`Revoke “${d.name}”? It won't be able to reach sha any more.`)) await client.send({ t: "revoke_device", device: d.id });
+                if (await ask(`Revoke “${d.name}”? It won't be able to reach sha any more.`, "Revoke")) await client.send({ t: "revoke_device", device: d.id });
               };
           row.append(b);
           return row;

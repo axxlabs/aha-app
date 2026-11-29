@@ -86,6 +86,54 @@ export function infoPopup(content: string | Node, label: string): [HTMLButtonEle
   return [info, tip];
 }
 
+/** A question in the app's own colours, instead of the browser's confirm(): `ok` names what happens ("Delete"),
+ * `danger` when it can't be undone (then Cancel has the focus). Escape, Cancel or a click outside: false. */
+export function ask(text: string, ok: string, danger = true): Promise<boolean> {
+  return new Promise((resolve) => {
+    const cancel = h("button", { class: "btn", type: "button" }, "Cancel");
+    const yes = h("button", { class: danger ? "btn danger-fill" : "btn primary", type: "button" }, ok);
+    const dialog = h("dialog", { class: "ask", "aria-label": ok }, h("p", {}, text), h("div", { class: "ask-actions" }, cancel, yes)) as HTMLDialogElement;
+    const done = (answer: boolean) => {
+      dialog.close();
+      dialog.remove();
+      resolve(answer);
+    };
+    cancel.onclick = () => done(false);
+    yes.onclick = () => done(true);
+    dialog.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      done(false);
+    });
+    dialog.addEventListener("click", (e) => {
+      if (e.target === dialog) done(false); // the backdrop
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+    (danger ? cancel : yes).focus();
+  });
+}
+
+/** A notice in the app's own colours, instead of the browser's alert(). */
+export function tell(text: string): Promise<void> {
+  return new Promise((resolve) => {
+    const ok = h("button", { class: "btn primary", type: "button" }, "OK");
+    const dialog = h("dialog", { class: "ask", role: "alertdialog" }, h("p", {}, text), h("div", { class: "ask-actions" }, ok)) as HTMLDialogElement;
+    const done = () => {
+      dialog.close();
+      dialog.remove();
+      resolve();
+    };
+    ok.onclick = done;
+    dialog.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      done();
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+    ok.focus();
+  });
+}
+
 export function openSheet(label: string, content: Node, onClose: () => void): { dialog: HTMLDialogElement; shut: () => void } {
   const dialog = h("dialog", { class: "sheet", "aria-label": label }, content) as HTMLDialogElement;
   document.body.append(dialog);

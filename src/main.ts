@@ -9,7 +9,7 @@ import { APP_VERSION, Client, pruneCache, shortFingerprint, DEFAULT_SETTINGS, ty
 import { type Tap, MAX_TAPS, checkButton, tapOnImage, tapsValue } from "./taps";
 import { Ratchet, type RatchetState, b64e } from "./crypto";
 import { chatView } from "./view";
-import { BUILD, ICONS, h, icon, infoPopup } from "./dom";
+import { BUILD, ICONS, ask, h, icon, infoPopup, tell } from "./dom";
 import { detailsLines } from "./details";
 import { statsPanel } from "./stats";
 import { type SettingsUi, openSettings } from "./settings";
@@ -247,6 +247,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
   if (desktop) {
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (document.querySelector("dialog.ask[open]")) return; // a question (dom.ts ask) takes Escape: Cancel
       // Settings or Memories open: the first Escape closes it, wherever the focus is; the next collapses
       // (2026-11-29: with the focus in the chat, Escape did nothing while Settings was open beside it).
       if (settingsUi || memoryUi) {
@@ -295,8 +296,9 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     behind: (n) => behind.get(n) ?? 0,
     strip: (n, sched) => scheduleStrip(client, n, sched),
     remove(n) {
-      if (!confirm(`Delete topic #${n}? Its messages go from your computer and all your devices, and it stops anything it was checking on.`)) return;
-      void client.send({ t: "topic_delete", topic: n });
+      void ask(`Delete topic #${n}? Its messages go from your computer and all your devices, and it stops anything it was checking on.`, "Delete topic").then((yes) => {
+        if (yes) void client.send({ t: "topic_delete", topic: n });
+      });
     },
     opened(n) {
       input.placeholder = n ? `Reply in #${n}…` : "New topic…";
@@ -718,7 +720,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
       input.focus();
     } catch {
       setPhoto(null);
-      alert("That photo couldn't be used. Try another one, or a screenshot of it.");
+      void tell("That photo couldn't be used. Try another one, or a screenshot of it.");
     }
   });
   input.addEventListener("keydown", (e) => {
@@ -745,7 +747,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     e.preventDefault();
     input.focus();
     if (file) {
-      void shrinkPhoto(file).then(setPhoto, () => alert("That photo couldn't be used. Try another one, or a screenshot of it."));
+      void shrinkPhoto(file).then(setPhoto, () => void tell("That photo couldn't be used. Try another one, or a screenshot of it."));
       return;
     }
     const text = data.getData("text/plain");

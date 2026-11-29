@@ -3,7 +3,7 @@
 // Memory (SPEC §5.4, §7.4): what sha keeps between conversations, in a panel of its own. The facts the person
 // approved about themselves, and sha's memory of each topic, newest first, each with Forget.
 import type { Client } from "./client";
-import { ICONS, h, icon, openSheet } from "./dom";
+import { ICONS, ask, h, icon, openSheet } from "./dom";
 import { formatDate } from "./markdown";
 
 export interface Fact {
@@ -42,7 +42,7 @@ export function openMemory(client: Client, onClose: () => void): MemoryUi {
   const forgetButton = (id: string, what: string) => {
     const b = h("button", { class: "forget", type: "button", "aria-label": `Forget ${what}`, title: "Forget" }, icon(ICONS.close));
     b.onclick = async () => {
-      if (!confirm(`Forget ${what}?`)) return;
+      if (!(await ask(`Forget ${what}?`, "Forget"))) return;
       b.setAttribute("disabled", "");
       if (!(await client.send({ t: "memory_forget", id }))) b.removeAttribute("disabled");
     };

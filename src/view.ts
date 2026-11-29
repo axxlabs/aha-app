@@ -179,7 +179,13 @@ export function chatView(d: ViewDeps) {
     time.textContent = lineTime(t.last);
     const icon = stateIcon(t);
     // Open, its messages say when they came; closed, the line says when the last one did.
-    el.replaceChildren(chevron, ...(t.n ? [num] : []), title, ...(icon ? [icon] : []), ...(isOpen ? [] : [time]));
+    // Open, its top right says how full the context got instead (2026-11-29).
+    const used = document.createElement("span");
+    used.className = "used";
+    used.textContent = `${t.used}%`;
+    used.title = "How much of the model's context window this topic's latest request used";
+    const corner = isOpen ? (t.used !== undefined ? [used] : []) : [time];
+    el.replaceChildren(chevron, ...(t.n ? [num] : []), title, ...(icon ? [icon] : []), ...corner);
     if (t.needsInput && t.question && !isOpen) {
       const q = document.createElement("span");
       q.className = "question";

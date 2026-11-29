@@ -202,6 +202,17 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
     expect(shown()).toEqual(["▾Natalia", "[strip]", "watching", "[composer]"]);
   });
 
+  it("an open topic shows how full its context got, top right, where a closed one shows its time", () => {
+    const { view, col } = setup();
+    view.add([me(1, T, "hi")]);
+    view.topics([{ topic: 1, title: "Hi", state: "", used: 37 }]);
+    expect(col.querySelector(".fold .used")).toBeNull();
+    view.open(1);
+    const line = col.querySelector(".fold.open") as HTMLElement;
+    expect(line.lastElementChild?.textContent).toBe("37%");
+    expect(line.querySelector("time")).toBeNull();
+  });
+
   it("drops what's before the history's start", () => {
     const { view, col } = setup();
     view.add([me(1, T, "old")]);

@@ -16,6 +16,7 @@ export interface TopicMeta {
   last?: number;
   question?: string;
   schedule?: Schedule;
+  used?: number; // how full its latest request's context got, in percent (SPEC §7.4 "Context used")
 }
 
 export interface Schedule {
@@ -36,6 +37,7 @@ export interface Topic {
   state: string;
   question: string;
   schedule?: Schedule;
+  used?: number; // percent of the context window its latest request used
   last: number; // when its last message was
   needsInput: boolean; // it waits on the person: a card not answered yet
 }
@@ -86,6 +88,7 @@ export function topicsOf(all: Item[], synced: Map<number, TopicMeta>, resolved: 
       state: m?.state ?? "",
       question: open ? String(open.title ?? "") : "",
       schedule: m?.schedule,
+      used: typeof m?.used === "number" ? m.used : undefined,
       last,
       needsInput: !!open,
     });

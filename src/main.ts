@@ -749,7 +749,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     e.preventDefault();
     const text = input.value.trim();
     if (!text && !photo) {
-      if (stopMode()) await client.send({ t: "stop" });
+      if (stopMode()) await client.send({ t: "stop", topic: busyTopic });
       return;
     }
     const image = photo ?? undefined;

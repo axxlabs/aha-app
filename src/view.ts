@@ -130,7 +130,12 @@ export function chatView(d: ViewDeps) {
       return dots;
     }
     const behind = behindWords(t);
-    if (behind) return span("behind", "⏸", behind.icon);
+    if (behind) {
+      // Two bars drawn in CSS: the ⏸ character shows as a coloured emoji on phones.
+      const bars = span("behind", "", behind.icon);
+      bars.append(document.createElement("i"), document.createElement("i"));
+      return bars;
+    }
     if (t.state === "scheduled" && t.schedule) {
       return span("scheduled", t.schedule.paused ? "⏱" : `⏱ ${lineTime(t.schedule.next)}`, "Checks on its own");
     }

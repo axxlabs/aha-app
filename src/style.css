@@ -318,7 +318,8 @@ code.fp { font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; letter-
 .fold .state-icon.running { display: inline-flex; align-items: center; gap: 4px; }
 .fold .state-icon.running i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
   animation: blink 1.2s infinite both; }
-.fold .state-icon.behind { color: var(--muted); }
+.fold .state-icon.behind { color: var(--muted); display: inline-flex; align-items: center; gap: 2px; height: 1em; }
+.fold .state-icon.behind i { display: inline-block; width: 3px; height: 10px; border-radius: 1px; background: currentColor; }
 .fold .state-icon.scheduled { color: var(--ink); opacity: .75; }
 .fold .state-icon.done { color: var(--ok); }
 .fold .state-icon.failed { color: var(--warn); font-weight: 800; }

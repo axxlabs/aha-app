@@ -43,17 +43,11 @@ describe("markdown", () => {
 
 import { formatDate, render as renderDates } from "../src/markdown";
 
-describe("date labels", () => {
-  it("shows every DD/MM/YYYY as a dated label with its weekday worked out here", () => {
-    const html = renderDates("Sync with Natalia on 29/11/2026 at 17:00", [], "short");
-    expect(html).toContain('<span class="label date" title="Sunday 29 November 2026">Sun, 29 of Nov');
-    expect(html).toContain("at 17:00");
-  });
-  it("labels the tools' YYYY-MM-DD too", () => {
-    expect(renderDates("School play: 2026-11-27 18:00")).toContain('title="Friday 27 November 2026">Fri, 27 of Nov');
-  });
-  it("leaves impossible dates and other slashes alone", () => {
-    expect(renderDates("31/02/2026 and 1/2 cup")).not.toContain("label date");
+describe("dates", () => {
+  it("shows a reply's dates as sha wrote them (SPEC §3.5 \"Dates\")", () => {
+    const html = renderDates("Sync with Natalia on Sunday 29/11/2026 at 17:00; the play is 2026-11-27");
+    expect(html).not.toContain("label date");
+    expect(html).toContain("Sync with Natalia on Sunday 29/11/2026 at 17:00; the play is 2026-11-27");
   });
   it("formats as the person chose", () => {
     const d = new Date(2026, 11, 2);

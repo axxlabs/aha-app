@@ -321,7 +321,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     if (it.t === "msg") {
       const text = String(it.text ?? "");
       const el = h("div", { class: "aha" });
-      el.innerHTML = render(text, accounts, client.settings.dates); // html disabled; labels
+      el.innerHTML = render(text, accounts); // html disabled; labels
       const img = it.image as { mime?: string; b64?: string } | undefined;
       if (img && /^image\/(png|jpeg|webp)$/.test(img.mime ?? "")) el.append(h("img", { class: "shot", alt: "Screenshot", src: `data:${img.mime};base64,${img.b64}` }));
       // When it came, at its foot (SPEC §7.4): the open topic's line no longer says it.

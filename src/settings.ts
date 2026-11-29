@@ -136,7 +136,7 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
   const notify = h("button", { class: "btn", type: "button" }, client.settings.notifications ? "On" : "Turn on");
   // Open links (links.ts): only the installed app on a phone can choose.
   const linkModes = h("div", { class: "segmented", role: "radiogroup", "aria-label": "Open links" });
-  // Dates (SPEC §7.4 "Labels"): how the date labels in replies read, on this device.
+  // Dates (SPEC §7.4 "Labels"): how the app's own dates read (day headings, times), on this device.
   const dateModes = h("div", { class: "segmented wrap", role: "radiogroup", "aria-label": "Dates" });
   for (const [id] of DATE_FORMATS) {
     const sample = formatDate(new Date(), id);
@@ -236,7 +236,7 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
         h("h4", {}, "This device"),
         h("div", { class: "row" }, h("span", {}, "Notifications", h("small", {}, "They only say “New message from sha”.")), notify),
         h("div", { class: "row col-row" }, h("span", {}, "Open links", h("small", {}, "In the installed app on a phone: over the app, or in your phone's browser.")), linkModes),
-        h("div", { class: "row col-row" }, h("span", {}, "Dates", h("small", {}, "How dates in replies read, on this device.")), dateModes),
+        h("div", { class: "row col-row" }, h("span", {}, "Dates", h("small", {}, "How the app's dates read, on this device.")), dateModes),
         h("div", { class: "row" }, h("span", {}, "Unpair this device", h("small", {}, "Deletes its keys and cached messages.")), unpair),
       ),
       h("section", {}, h("h4", {}, "Appearance"), modes),

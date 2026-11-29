@@ -305,6 +305,7 @@ export interface Events {
   trace(seq: number, events: TraceEvent[]): void;
   step(task: string, event: TraceEvent): void; // a request's record as it happens (SPEC §7.4 "Details")
   stats(s: Stats): void; // the computer's live diagnostics (SPEC §7.4 "Live diagnostics")
+  seen?(topic: number, seq: number): void; // a topic was seen up to seq on one of the person's devices (SPEC §4.1)
   idle?(seconds: number): void; // how long checks wait for no one using sha (SPEC §3.4), as the computer says
   error(code: string): void;
   revoked(): void;
@@ -494,6 +495,9 @@ export class Client {
         break;
       case "model":
         this.on.model(modelChoices(msg));
+        break;
+      case "seen":
+        if (typeof msg.topic === "number" && typeof msg.seq === "number") this.on.seen?.(msg.topic, msg.seq);
         break;
       case "topic_idle":
         if (typeof msg.idle_after === "number" && msg.idle_after > 0) this.on.idle?.(msg.idle_after);

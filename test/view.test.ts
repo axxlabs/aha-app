@@ -302,3 +302,12 @@ it("keeps a message not delivered yet in sight under its topic's line when the t
   view.open(null);
   expect(shown()).toEqual(["▸one", "on its way", "▸two"]); // the message box is in the bar at the bottom
 });
+
+it("puts a dot on a collapsed topic with something new, and takes it off once seen (SPEC §4.1 \"Seen\")", () => {
+  const { view, col } = setup();
+  view.add([me(1, T, "one"), aha(1, T + 1, "the answer"), me(2, T + 2, "two")]);
+  const dots = () => [...col.querySelectorAll(".fold")].map((el) => !!el.querySelector(".new-dot"));
+  expect(dots()).toEqual([true, false]);
+  view.seen(1, 2); // seen on the phone
+  expect(dots()).toEqual([false, false]);
+});

@@ -143,6 +143,21 @@ a { color: inherit; text-underline-offset: 3px; }
 .cut { background: none; border: 0; padding: 2px 4px; font: inherit; font-size: 11px; color: var(--muted, #888); cursor: pointer; opacity: .7; }
 .cut:hover, .cut:focus-visible { opacity: 1; color: var(--accent); }
 .cut[hidden] { display: none; }
+/* [↓ new] (SPEC §4.1 "Seen"): with [collapse all] at the end of the open topic, held at the bottom of the screen
+   while something unseen in it is below. */
+.cut.new-below { position: sticky; bottom: 10px; align-self: center; z-index: 3; background: var(--bg); border-radius: 999px;
+  padding: 3px 10px; opacity: 1; color: var(--accent); font-weight: 700; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+/* A topic with something new the person hasn't seen: one dot, no count. */
+.fold .new-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+/* The keys, in the empty margin of a wide window: greyed, never in the way; no room, no hint. */
+.keys-hint { position: fixed; left: 24px; bottom: 24px; width: 190px; display: none; flex-direction: column; gap: 4px;
+  font-size: 11px; line-height: 1.4; color: var(--muted); opacity: .55; pointer-events: none; user-select: none; }
+.keys-hint kbd { font: inherit; font-weight: 700; }
+@media (min-width: 1280px) { .keys-hint:not([hidden]) { display: flex; } body.with-pane .keys-hint { display: none; } }
+/* A newer app is live (main.ts checkVersion): over the chat, at the top, never moving it. */
+.new-version { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 10px;
+  padding: 8px 8px 8px 16px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0,0,0,.15); font-size: 14px; }
+.new-version[hidden] { display: none; }
 .composer-in textarea { scrollbar-width: none; } .composer-in textarea::-webkit-scrollbar { display: none; }
 .send { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--accent); color: var(--on-accent);
   display: inline-flex; align-items: center; justify-content: center; flex: none; }

@@ -12,6 +12,17 @@ const aha = (topic: number, ts: number, text = "ok") => ({ seq: ++n, ts, t: "msg
 const meta = (topic: number, extra: Record<string, unknown> = {}) => ({ seq: ++n, ts: T, t: "topic", topic, title: "", state: "", ...extra }) as Item;
 
 describe("topics (SPEC §4.1)", () => {
+  it("is new for what sha said or asked after the person's mark, never for ✓ lines (SPEC §4.1 \"Seen\")", () => {
+    n = 0;
+    const act = (topic: number) => ({ seq: ++n, ts: T, t: "act", text: "Opened fedex.com", topic }) as Item;
+    const card = (topic: number) => ({ seq: ++n, ts: T, t: "approval", id: "a1", title: "Open fedex.com?", topic }) as Item;
+    const items = [me(1, T), aha(1, T + 1), act(1), me(2, T + 2), act(2), act(2), card(3)];
+    const synced = new Map([[1, { topic: 1, title: "", state: "", seen: 1 }]]);
+    const unseen = (seen = new Map<number, number>()) => Object.fromEntries(topicsOf(items, synced, new Set(), seen).map((t) => [t.n, t.unseen]));
+    expect(unseen()).toEqual({ 1: [2], 2: [], 3: [7] });
+    expect(unseen(new Map([[1, 2]]))).toEqual({ 1: [], 2: [], 3: [7] }); // seen here or on another device
+  });
+
   it("orders topics by their last message, titled by the computer or by the first words", () => {
     n = 0;
     const items = [me(1, T, "where is my evri parcel"), aha(1, T + min), me(2, T + 10 * min, "weather in Lisbon?"), aha(2, T + 11 * min), meta(2, { title: "Lisbon weather" })];

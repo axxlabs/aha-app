@@ -25,6 +25,9 @@ export interface ViewDeps {
   collapseAll?: HTMLElement; // [collapse all]: at the very end of the chat, while a topic is open
   opened?(n: number | null): void; // the open topic changed (the composer's placeholder)
   frame?: (fn: () => void) => void; // requestAnimationFrame (tests: run now)
+  see?(topic: number, seq: number): void; // the person saw topic up to seq here: tell the computer (SPEC §4.1 "Seen")
+  news?(any: boolean): void; // whether any topic has something the person hasn't seen (the tab's icon)
+  looking?(): boolean; // the person is looking at the app (tests: always)
 }
 
 export function chatView(d: ViewDeps) {
@@ -44,6 +47,20 @@ export function chatView(d: ViewDeps) {
   let wantBottom = false;
   let scrollTo: number | null = null; // a topic just opened: its line comes to the top on the next draw
   let collapsed: { n: number; top: number } | null = null; // a topic just collapsed: its line stays where it was
+  const seenHere = new Map<number, number>(); // marks seen on this device or told by another, not in the meta yet
+  const looking = d.looking ?? (() => document.visibilityState === "visible" && document.hasFocus());
+  // [↓ new]: in the open topic only, at the bottom of the screen while something it hasn't shown is below (SPEC §4.1
+  // "Seen"); another topic's news never shows it (2026-11-29).
+  const newBelow = document.createElement("button");
+  newBelow.type = "button";
+  newBelow.className = "cut new-below";
+  newBelow.textContent = "[↓ new]";
+  newBelow.title = "Go to what's new in this topic";
+  newBelow.hidden = true;
+  newBelow.onclick = () => {
+    const first = below()[0];
+    if (first) d.scroller.scrollTop += first.getBoundingClientRect().top - d.scroller.getBoundingClientRect().top - 8;
+  };
 
   const atBottom = () => d.scroller.scrollHeight - d.scroller.scrollTop - d.scroller.clientHeight < 80;
   const toBottom = () => (d.scroller.scrollTop = d.scroller.scrollHeight);
@@ -78,6 +95,44 @@ export function chatView(d: ViewDeps) {
     d.scroller.scrollTop += by;
     return true;
   }
+
+  /** The open topic's unseen elements, in order. */
+  function unseenEls(): HTMLElement[] {
+    const t = open === null ? undefined : listed.find((x) => x.n === open);
+    return (t?.unseen ?? []).map((seq) => els.get(seq)).filter((el): el is HTMLElement => !!el && d.col.contains(el));
+  }
+
+  /** The open topic's unseen elements below the screen. */
+  function below(): HTMLElement[] {
+    const bottom = d.scroller.getBoundingClientRect().bottom;
+    return unseenEls().filter((el) => el.getBoundingClientRect().top >= bottom);
+  }
+
+  /** What's on screen in the open topic while the person looks is seen: the mark moves on, here and on the
+   * computer, and [↓ new] shows only while something unseen is below. */
+  let seenTimer: ReturnType<typeof setTimeout> | null = null;
+  function checkSeen(): void {
+    seenTimer = null;
+    if (open === null) return;
+    const view = d.scroller.getBoundingClientRect();
+    if (looking()) {
+      let upTo = 0;
+      for (const el of unseenEls()) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom > view.top && r.top < view.bottom) upTo = Math.max(upTo, Number(el.dataset.seq));
+      }
+      if (upTo > (seenHere.get(open) ?? 0)) {
+        seenHere.set(open, upTo);
+        d.see?.(open, upTo);
+        invalidate();
+      }
+    }
+    newBelow.hidden = below().length === 0;
+  }
+  function seeSoon(): void {
+    if (seenTimer === null) seenTimer = setTimeout(checkSeen, 300);
+  }
+  d.scroller.addEventListener("scroll", seeSoon, { passive: true });
 
   function elementFor(it: Item): HTMLElement | null {
     let el = els.get(it.seq);
@@ -115,6 +170,7 @@ export function chatView(d: ViewDeps) {
   }
 
   let listed: Topic[] = []; // the topics as last drawn
+  let order: number[] = []; // their numbers in the order on screen (Needs input last)
 
   /** Why topic t's message hasn't been answered yet: another topic's run comes first. "" when it hasn't one. */
   function behindWords(t: Topic): { icon: string; line: string } | null {
@@ -219,7 +275,9 @@ export function chatView(d: ViewDeps) {
     used.textContent = `${t.used}%`;
     used.title = "How much of the model's context window this topic's latest request used";
     const corner = isOpen ? (t.used !== undefined ? [used] : []) : [time];
-    el.replaceChildren(chevron, ...(t.n ? [num] : []), title, ...(icon ? [icon] : []), ...corner);
+    // Something new in it the person hasn't seen (SPEC §4.1 "Seen"): a dot, no count.
+    const fresh = !isOpen && t.unseen.length ? [Object.assign(document.createElement("span"), { className: "new-dot", title: "New" })] : [];
+    el.replaceChildren(chevron, ...(t.n ? [num] : []), title, ...(icon ? [icon] : []), ...fresh, ...corner);
     if (t.needsInput && t.question && !isOpen) {
       const q = document.createElement("span");
       q.className = "question";
@@ -316,14 +374,16 @@ export function chatView(d: ViewDeps) {
     const before = stick ? [] : onScreen();
     const all = [...items.values()];
     const states = new Map(all.filter((it) => it.t === "approval_state").map((it) => [String(it.id), String(it.state)]));
-    const list = topicsOf(all, synced, new Set(states.keys()));
+    const list = topicsOf(all, synced, new Set(states.keys()), seenHere);
     listed = list;
     if (open !== null && !list.some((x) => x.n === open) && ![...pending.values()].some((p) => p.topic === open)) {
       open = null; // its history was cleared
       d.opened?.(null);
     }
     const want: Node[] = [];
-    for (const g of groups(list, d.dayLabel)) {
+    const shownGroups = groups(list, d.dayLabel);
+    order = shownGroups.flatMap((g) => g.topics.map((x) => x.n)).filter((n) => n > 0);
+    for (const g of shownGroups) {
       want.push(head(g.label));
       for (const topic of g.topics) {
         if (topic.n === open) {
@@ -339,6 +399,7 @@ export function chatView(d: ViewDeps) {
     if (d.busy() && (open === null || d.busyTopic() !== open) && !list.some((x) => x.n === d.busyTopic())) {
       want.push(d.working); // working on something not drawn yet (a new topic)
     }
+    if (open !== null) want.push(newBelow);
     if (open !== null && d.collapseAll) want.push(d.collapseAll); // after everything, where scrolling ends
     place(d.col, want);
     if (open === null && d.composer.parentElement !== d.footer) d.footer.append(d.composer);
@@ -354,6 +415,8 @@ export function chatView(d: ViewDeps) {
       d.scroller.scrollTop += opened.getBoundingClientRect().top - d.scroller.getBoundingClientRect().top - 8;
     } else if (stick) toBottom();
     else if (!keep(before)) d.scroller.scrollTop = d.scroller.scrollHeight - fromBottom; // what's on screen stays put
+    d.news?.(list.some((x) => x.unseen.length > 0 && x.n !== open) || unseenEls().length > 0);
+    seeSoon();
   }
 
   /** Draw on the next frame; `bottom`: then scroll to the end (a message sent from here). */
@@ -370,6 +433,8 @@ export function chatView(d: ViewDeps) {
     invalidate,
     toBottom,
     atBottom,
+    /** The topics' numbers in the order on screen (Alt+↑/↓). */
+    order: () => order,
     /** The topic open now (where a message goes), or null: a message starts a new topic. */
     opened: () => open,
     /** Open topic n (or collapse every topic, null). */
@@ -435,5 +500,13 @@ export function chatView(d: ViewDeps) {
       invalidate();
     },
     oldest: () => (items.size ? Math.min(...items.keys()) : Infinity),
+    /** Topic n was seen up to seq, on another device or as the computer keeps it. */
+    seen(n: number, seq: number): void {
+      if (seq <= (seenHere.get(n) ?? 0)) return;
+      seenHere.set(n, seq);
+      invalidate();
+    },
+    /** The person may be looking again (the window got the focus back): what's on screen is seen. */
+    look: seeSoon,
   };
 }

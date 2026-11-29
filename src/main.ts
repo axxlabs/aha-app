@@ -194,6 +194,18 @@ async function chat(store: Store, identity: Identity): Promise<void> {
   if (!state) return welcomeScreen(store);
   const ratchet = Ratchet.fromJSON(state);
   const settings: Settings = { ...DEFAULT_SETTINGS, ...((await store.get<Settings>("settings")) ?? {}) };
+  // What's typed and not sent, per topic (0: a new topic), kept on this device, encrypted like the rest (2026-11-29).
+  const drafts: Record<string, string> = (await store.get<Record<string, string>>("drafts")) ?? {};
+  let draftTopic = 0;
+  /** Another topic opened: what was typed stays with the one left, and the one opened gets its own back. */
+  function switchDraft(n: number): void {
+    if (n === draftTopic) return;
+    if (input.value) drafts[draftTopic] = input.value;
+    else delete drafts[draftTopic];
+    draftTopic = n;
+    input.value = drafts[n] ?? "";
+    input.dispatchEvent(new Event("input")); // grows the box and keeps the draft
+  }
 
   // One tab at a time uses the ratchet (SPEC §6.3).
   if ("locks" in navigator) {
@@ -260,7 +272,58 @@ async function chat(store: Store, identity: Identity): Promise<void> {
       e.preventDefault();
       view.open(null);
     });
+    // Moving around by keyboard (2026-11-29), each said in the margin (keysHint).
+    document.addEventListener("keydown", (e) => {
+      if (e.defaultPrevented || e.isComposing || document.querySelector("dialog[open]")) return;
+      if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+        const order = view.order();
+        if (!order.length) return;
+        e.preventDefault();
+        const at = order.indexOf(view.opened() ?? -1);
+        const up = e.key === "ArrowUp";
+        const next = at < 0 ? (up ? order[order.length - 1] : order[0]) : order[Math.max(0, Math.min(order.length - 1, at + (up ? -1 : 1)))];
+        view.open(next);
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === "KeyN") {
+        e.preventDefault();
+        view.open(null);
+        input.focus();
+        return;
+      }
+      const typing = document.activeElement?.matches("input, textarea, select, [contenteditable=''], [contenteditable='true']");
+      if (e.key === "/" && !e.altKey && !e.ctrlKey && !e.metaKey && !typing) {
+        e.preventDefault();
+        input.focus();
+      }
+    });
   }
+  // The keys, greyed in the empty margin of a wide window: no room, no hint (style.css .keys-hint).
+  const key = (k: string, what: string) => h("div", {}, h("kbd", {}, k), ` ${what}`);
+  const keysHint = h(
+    "aside",
+    { class: "keys-hint", "aria-hidden": "true" },
+    key("Alt ↑ ↓", "previous / next topic"),
+    key("Alt N", "new topic"),
+    key("/", "type a message"),
+    key("Ctrl Enter", "send"),
+    key("Esc", "close Settings, then the topic"),
+  );
+  keysHint.hidden = !desktop;
+  // A newer app is live: one tap loads it (2026-11-29: a window kept running yesterday's code for hours).
+  const newVersion = h("div", { class: "new-version", hidden: "", role: "status" }, "A new version of sha is ready. ", h("button", { class: "btn primary", type: "button" }, "Reload"));
+  (newVersion.querySelector("button") as HTMLButtonElement).onclick = () => location.reload();
+  const checkVersion = async () => {
+    if (BUILD === "dev" || !newVersion.hidden) return;
+    try {
+      const r = await fetch("/release.txt", { cache: "no-store" });
+      const live = (await r.text()).split("\n")[0]?.split(" ")[1] ?? "";
+      if (r.ok && live && !live.startsWith(BUILD)) newVersion.hidden = false;
+    } catch {
+      // offline: asked again later
+    }
+  };
+  setInterval(checkVersion, 10 * 60_000);
   // Safari deletes a non-installed site's storage after 7 days without a visit, and the pairing with it (SPEC §9.2).
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
   const installed = matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
@@ -272,6 +335,8 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     banner,
     scroller,
     footer,
+    keysHint,
+    newVersion,
   );
 
   let busy = false;
@@ -302,7 +367,14 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     },
     opened(n) {
       input.placeholder = n ? `Reply in #${n}…` : "New topic…";
+      switchDraft(n ?? 0);
       queueMicrotask(showStop); // Stop shows only in the topic sha works in
+    },
+    see(n, seq) {
+      void client.send({ t: "seen", topic: n, seq });
+    },
+    news(any) {
+      tabDot(any);
     },
   });
 
@@ -647,6 +719,9 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     idle(seconds) {
       setIdleAfter(seconds);
     },
+    seen(n, seq) {
+      view.seen(n, seq);
+    },
     report(msg) {
       settingsUi?.onReport(msg);
     },
@@ -710,6 +785,26 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     }
     showStop();
   }
+  /** What's typed, kept for its topic (drafts above). */
+  let draftTimer: ReturnType<typeof setTimeout> | null = null;
+  function keepDraft(): void {
+    if (input.value) drafts[draftTopic] = input.value;
+    else delete drafts[draftTopic];
+    if (draftTimer) clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => void store.put("drafts", drafts), 400);
+  }
+  input.addEventListener("input", keepDraft);
+  // An image dropped on the app attaches as the photo, as a pasted one does (2026-11-29).
+  document.addEventListener("dragover", (e) => {
+    if (e.dataTransfer?.types.includes("Files") && !document.querySelector("dialog[open]")) e.preventDefault();
+  });
+  document.addEventListener("drop", (e) => {
+    const file = [...(e.dataTransfer?.files ?? [])].find((f) => f.type.startsWith("image/"));
+    if (!file || document.querySelector("dialog[open]")) return;
+    e.preventDefault();
+    input.focus();
+    void shrinkPhoto(file).then(setPhoto, () => void tell("That photo couldn't be used. Try another one, or a screenshot of it."));
+  });
   photoBtn.onclick = () => fileInput.click();
   fileInput.addEventListener("change", async () => {
     const file = fileInput.files?.[0];
@@ -775,6 +870,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     }
     const image = photo ?? undefined;
     input.value = "";
+    keepDraft();
     setPhoto(null);
     lastSend = Date.now();
     setTimeout(showStop, STOP_GRACE + 50);
@@ -807,7 +903,10 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     watchStats();
     if (document.visibilityState !== "visible") return;
     view.invalidate();
+    view.look();
+    void checkVersion();
   });
+  addEventListener("focus", () => view.look()); // back to this window: what's on screen is seen now
 
   // keep the cache window: prune every hour while open
   setInterval(() => {
@@ -818,3 +917,40 @@ async function chat(store: Store, identity: Identity): Promise<void> {
 }
 
 void boot();
+
+/** A dot on the tab's icon while a topic has something the person hasn't seen (2026-11-29: "like WhatsApp"). */
+let plainIcons: [HTMLLinkElement, string][] | null = null;
+let dotted: Promise<string> | null = null;
+let dotOn = false;
+function tabDot(on: boolean): void {
+  if (on === dotOn) return;
+  dotOn = on;
+  plainIcons ??= [...document.querySelectorAll<HTMLLinkElement>("link[rel='icon']")].map((l) => [l, l.href]);
+  if (!on) {
+    for (const [l, href] of plainIcons) l.href = href;
+    return;
+  }
+  dotted ??= new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 64;
+      const g = c.getContext("2d");
+      if (!g) return resolve("");
+      g.drawImage(img, 0, 0, 64, 64);
+      g.beginPath();
+      g.arc(48, 16, 14, 0, 2 * Math.PI);
+      g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#E8A33D";
+      g.fill();
+      g.lineWidth = 4;
+      g.strokeStyle = "#fff";
+      g.stroke();
+      resolve(c.toDataURL("image/png"));
+    };
+    img.onerror = () => resolve("");
+    img.src = "/sha-s-192.png";
+  });
+  void dotted.then((url) => {
+    if (url && dotOn) for (const [l] of plainIcons ?? []) l.href = url; // still wanted when it's drawn
+  });
+}

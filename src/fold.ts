@@ -15,6 +15,7 @@ export interface TopicMeta {
   question?: string;
   schedule?: Schedule;
   used?: number; // how full its latest request's context got, in percent (SPEC §7.4 "Context used")
+  seen?: number; // the person saw it up to this item, on any of their devices (SPEC §4.1 "Seen")
 }
 
 export interface Schedule {
@@ -38,10 +39,16 @@ export interface Topic {
   used?: number; // percent of the context window its latest request used
   last: number; // when its last message was
   needsInput: boolean; // it waits on the person: a card not answered yet
+  unseen: number[]; // what it has that the person hasn't seen yet: sha's messages and cards, never ✓ lines
 }
 
-/** An item the chat shows, as aha_local/folding.py SHOWN: a message, a card, a Details line, a thing done. */
+/** An item the chat shows, as aha_local/titles.py SHOWN: a message, a card, a Details line, a thing done. */
 export const shown = (it: Item) => it.t === "msg" || it.t === "approval" || it.t === "steps" || it.t === "act";
+
+/** What makes a topic new for the person (SPEC §4.1 "Seen"): sha's messages with words and its cards; never the ✓
+ * lines of what it did, nor a Details line, nor what the person wrote. */
+export const isNews = (it: Item) =>
+  it.t === "approval" || (it.t === "msg" && it.role === "aha" && !!(String(it.text ?? "").trim() || it.image));
 
 /** The first words of the person's first message: the title when the computer didn't give one. */
 function firstWords(items: Item[]): string {
@@ -61,7 +68,7 @@ export function metaOf(all: Item[], synced: Map<number, TopicMeta>): Map<number,
 }
 
 /** The topics, oldest to newest by their last message. `resolved`: the approval ids that have a state. */
-export function topicsOf(all: Item[], synced: Map<number, TopicMeta>, resolved: Set<string>): Topic[] {
+export function topicsOf(all: Item[], synced: Map<number, TopicMeta>, resolved: Set<string>, seen = new Map<number, number>()): Topic[] {
   const meta = metaOf(all, synced);
   const by = new Map<number, Item[]>();
   for (const it of [...all].sort((a, b) => a.seq - b.seq)) {
@@ -77,6 +84,8 @@ export function topicsOf(all: Item[], synced: Map<number, TopicMeta>, resolved: 
     const last = Math.max(...(said.length ? said : items).map((it) => it.ts));
     // Only an open card is input needed: a question in an answer is just the answer's end (SPEC §7.4).
     const open = items.find((it) => it.t === "approval" && !resolved.has(String(it.id)));
+    // Seen: the furthest mark, from the computer's list, the topic's latest item or this device's own report.
+    const upTo = Math.max(m?.seen ?? 0, seen.get(n) ?? 0);
     out.push({
       n,
       items,
@@ -87,6 +96,7 @@ export function topicsOf(all: Item[], synced: Map<number, TopicMeta>, resolved: 
       used: typeof m?.used === "number" ? m.used : undefined,
       last,
       needsInput: !!open,
+      unseen: n ? items.filter((it) => isNews(it) && it.seq > upTo).map((it) => it.seq) : [],
     });
   }
   return out.sort((a, b) => a.last - b.last || a.n - b.n);

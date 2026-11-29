@@ -212,12 +212,17 @@ export function chatView(d: ViewDeps) {
     }
     const want: Node[] = [line(t)];
     if (d.remove && t.n) want.push(remover(t.n)); // at its top, under its line
+    // The strip goes where the check was asked for: under the card that set it up (its last one, if edited), else
+    // at the top when that card isn't in the history kept here (2026-11-29: "move it to the place where the request
+    // was made in the chat, not to the top").
     const strip = stripFor(t);
-    if (strip) want.push(strip);
+    const asked = strip ? [...t.items].reverse().find((it) => it.t === "approval" && it.kind === "task") : undefined;
+    if (strip && !asked) want.push(strip);
     for (const it of t.items) {
       const node = elementFor(it);
       if (!node) continue;
       want.push(node);
+      if (strip && it === asked) want.push(strip);
       const state = it.t === "approval" ? states.get(String(it.id)) : undefined;
       if (state && !answered.has(it.seq)) {
         answered.add(it.seq);

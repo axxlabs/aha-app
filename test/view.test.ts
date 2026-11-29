@@ -40,6 +40,7 @@ function setup(now = T + 600, busyTopic = 0, waking = 0, behind: Record<number, 
       return el;
     },
     resolve: () => undefined,
+    strip: () => Object.assign(document.createElement("div"), { className: "strip", textContent: "[strip]" }),
     dayLabel: (ts) => new Date(ts * 1000).toDateString(),
     busy: () => busyTopic > 0,
     busyTopic: () => busyTopic,
@@ -51,7 +52,7 @@ function setup(now = T + 600, busyTopic = 0, waking = 0, behind: Record<number, 
   });
   /** What the chat shows: ▸title for a collapsed topic, ▾title for the open one, then its messages. */
   const shown = () =>
-    [...col.querySelectorAll(".fold, .me, .aha, .card, .composer-in")].map((el) =>
+    [...col.querySelectorAll(".fold, .me, .aha, .card, .strip, .composer-in")].map((el) =>
       el.classList.contains("fold") ? `${el.classList.contains("open") ? "▾" : "▸"}${el.querySelector(".title")?.textContent}` : el.classList.contains("composer-in") ? "[composer]" : (el.textContent ?? ""),
     );
   return { col, view, shown, footer, composer, collapseAll, opened, made: () => made };
@@ -181,6 +182,24 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
     expect(line?.querySelector(".state-icon.running")).not.toBeNull();
     expect(col.querySelector(".working")).toBeNull();
     expect(footer.hidden).toBe(false);
+  });
+
+  it("a scheduled topic's strip sits under the card that set up the check, not at the top", () => {
+    const { view, shown } = setup();
+    const sched = { waiting_for: "Reply", prompt: "x", done_when: "she replies", every: 300, next: T + 900, checks: 0, paused: false };
+    view.add([me(1, T, "message her"), aha(1, T + 5, "sent"), me(1, T + 60, "monitor it"), { seq: ++n, ts: T + 61, t: "approval", id: "s1", kind: "task", topic: 1 } as Item, aha(1, T + 62, "watching")]);
+    view.topics([{ topic: 1, title: "Natalia", state: "scheduled", schedule: sched }]);
+    view.open(1);
+    expect(shown()).toEqual(["▾Natalia", "message her", "sent", "monitor it", "s1", "[strip]", "watching", "[composer]"]);
+  });
+
+  it("a scheduled topic whose card isn't kept has its strip at the top", () => {
+    const { view, shown } = setup();
+    const sched = { waiting_for: "Reply", prompt: "x", done_when: "she replies", every: 300, next: T + 900, checks: 0, paused: false };
+    view.add([me(1, T, "watching")]);
+    view.topics([{ topic: 1, title: "Natalia", state: "scheduled", schedule: sched }]);
+    view.open(1);
+    expect(shown()).toEqual(["▾Natalia", "[strip]", "watching", "[composer]"]);
   });
 
   it("drops what's before the history's start", () => {

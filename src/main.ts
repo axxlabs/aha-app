@@ -426,7 +426,9 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     // "Always allow for this topic" (SPEC §4.1, §5.3): on every action card; ticked, the same action isn't asked
     // again in this topic, its wakeups included, until it's done.
     const always = it.always === true ? (h("input", { type: "checkbox" }) as HTMLInputElement) : null;
-    card.append(dl, ...(always ? [h("label", { class: "always" }, always, h("span", {}, "Always allow for this topic"))] : []), actions, stateEl);
+    // `always_for`: what it covers, named on it (an open card's site: every address on it).
+    const covers = typeof it.always_for === "string" && it.always_for ? ` for ${it.always_for}` : "";
+    card.append(dl, ...(always ? [h("label", { class: "always" }, always, h("span", {}, `Always allow for this topic${covers}`))] : []), actions, stateEl);
     let editing = false;
     // A sign-in card's inputs are open from the start: the person types into them (SPEC §5.3). A check card's
     // only input is the screenshot.

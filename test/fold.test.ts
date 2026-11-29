@@ -33,22 +33,22 @@ describe("topics (SPEC §4.1)", () => {
     expect(topicsOf([me(1, T)], synced, new Set())[0].state).toBe("scheduled");
   });
 
-  it("puts the topics waiting on the person under Needs input, last: a question, or a card not answered", () => {
+  it("puts only the topics with a card not answered under Needs input, last; a question alone isn't", () => {
     n = 0;
-    const card = { seq: 0, ts: T + 2 * min, t: "approval", id: "c1", topic: 2 } as Item;
+    const card = { seq: 0, ts: T + 2 * min, t: "approval", id: "c1", topic: 2, title: "Book it?" } as Item;
     const items = [me(1, T), meta(1, { state: "waiting", question: "Which day?" }), me(2, T + min)];
     card.seq = ++n;
     items.push(card, me(3, T + 3 * min));
     const list = topicsOf(items, new Map(), new Set());
     const g = groups(list, () => "Today");
     expect(g.map((x) => [x.label, x.topics.map((t) => t.n)])).toEqual([
-      ["Today", [3]],
-      ["Needs input", [1, 2]],
+      ["Today", [1, 3]],
+      ["Needs input", [2]],
     ]);
-    expect(list.find((t) => t.n === 1)?.question).toBe("Which day?");
+    expect(list.find((t) => t.n === 2)?.question).toBe("Book it?");
     // The card answered: topic 2 goes back to its day.
     const answered = topicsOf(items, new Map(), new Set(["c1"]));
-    expect(groups(answered, () => "Today")[0].topics.map((t) => t.n)).toEqual([2, 3]);
+    expect(groups(answered, () => "Today")[0].topics.map((t) => t.n)).toEqual([1, 2, 3]);
   });
 
   it("groups by the day of the last message", () => {

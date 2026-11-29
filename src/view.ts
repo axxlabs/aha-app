@@ -114,7 +114,7 @@ export function chatView(d: ViewDeps) {
       el.setAttribute("aria-label", label);
       return el;
     };
-    // A card or a question waiting on the person comes first: a wakeup's card leaves its dots on (SPEC §4.1).
+    // A card waiting on the person comes first: a wakeup's card leaves its dots on (SPEC §4.1).
     if (t.needsInput) return span("waiting", "●", "Waiting on you");
     if ((d.busy() && d.busyTopic() === t.n) || d.waking?.() === t.n) {
       const dots = span("running", "", "sha is working on it"); // the dots of "sha is working…", moving

@@ -242,8 +242,19 @@ async function chat(store: Store, identity: Identity): Promise<void> {
   const composer = h("div", { class: "composer-in" }, attachment, form);
   const footer = h("footer", { class: "composer" }, composer);
   // At the very end of the chat while a topic is open: closes it, and the bar at the bottom starts a new topic.
-  const collapseAllBtn = h("button", { class: "cut collapse-all", type: "button", title: "Close the open topic" }, "[collapse all]");
+  // On a desktop (a fine pointer that hovers) Escape does it too, and the button says so.
+  const desktop = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const collapseAllBtn = h("button", { class: "cut collapse-all", type: "button", title: "Close the open topic" }, desktop ? "[collapse all (esc)]" : "[collapse all]");
   collapseAllBtn.onclick = () => view.open(null);
+  if (desktop) {
+    document.addEventListener("keydown", (e) => {
+      // A dialog or popup open takes Escape itself.
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]")) return;
+      if (view.opened() === null) return;
+      e.preventDefault();
+      view.open(null);
+    });
+  }
   // Safari deletes a non-installed site's storage after 7 days without a visit, and the pairing with it (SPEC §9.2).
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
   const installed = matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;

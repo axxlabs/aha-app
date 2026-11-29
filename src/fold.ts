@@ -37,7 +37,7 @@ export interface Topic {
   question: string;
   schedule?: Schedule;
   last: number; // when its last message was
-  needsInput: boolean; // it waits on the person: a question, or a card not answered yet
+  needsInput: boolean; // it waits on the person: a card not answered yet
 }
 
 /** An item the chat shows, as aha_local/folding.py SHOWN: a message, a card, a Details line, a thing done. */
@@ -77,16 +77,17 @@ export function topicsOf(all: Item[], synced: Map<number, TopicMeta>, resolved: 
     if (m?.state === "deleted") continue; // the person deleted it (its items go too, SPEC §4.1)
     const said = items.filter((it) => it.t === "msg");
     const last = Math.max(...(said.length ? said : items).map((it) => it.ts));
-    const unanswered = items.some((it) => it.t === "approval" && !resolved.has(String(it.id)));
+    // Only an open card is input needed: a question in an answer is just the answer's end (SPEC §7.4).
+    const open = items.find((it) => it.t === "approval" && !resolved.has(String(it.id)));
     out.push({
       n,
       items,
       title: m?.title || firstWords(items),
       state: m?.state ?? "",
-      question: m?.question ?? "",
+      question: open ? String(open.title ?? "") : "",
       schedule: m?.schedule,
       last,
-      needsInput: m?.state === "waiting" || unanswered,
+      needsInput: !!open,
     });
   }
   return out.sort((a, b) => a.last - b.last || a.n - b.n);

@@ -116,10 +116,11 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
     expect(opened.at(-1)).toBe(2);
   });
 
-  it("a topic waiting on you is under Needs input, at the bottom, with its question", () => {
+  it("a topic with an open card is under Needs input, at the bottom, with the card's question", () => {
     const { view, col } = setup(T + 4 * 3600);
     view.add([me(1, T, "dinner with Natalia"), me(2, T + 60, "weather")]);
-    view.add([{ seq: ++n, ts: T + 120, t: "topic", topic: 1, title: "Dinner", state: "waiting", question: "She offered 17:00. OK?" } as Item]);
+    view.add([{ seq: ++n, ts: T + 120, t: "topic", topic: 1, title: "Dinner", state: "waiting", question: "Which day?" } as Item]);
+    view.add([{ seq: ++n, ts: T + 130, t: "approval", id: "c9", topic: 1, title: "She offered 17:00. OK?" } as Item]);
     const heads = [...col.querySelectorAll(".day")].map((d) => d.textContent);
     expect(heads.at(-1)).toBe("Needs input");
     const last = [...col.querySelectorAll(".fold")].at(-1) as HTMLElement;

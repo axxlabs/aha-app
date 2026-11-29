@@ -58,9 +58,19 @@ function setup(now = T + 600, busyTopic = 0, waking = 0, behind: Record<number, 
 }
 
 describe("the chat view (SPEC §4.1, §7.4)", () => {
-  it("opens the topic going on, with the composer inside it; the bar at the bottom hides", () => {
+  it("starts with every topic collapsed, even the one going on (a refresh doesn't open one)", () => {
+    const { view, shown, footer, composer } = setup();
+    view.add([me(1, T, "order rice"), aha(1, T + 5, "ordered")]);
+    expect(shown()).toEqual(["▸order rice"]);
+    expect(view.opened()).toBe(null);
+    expect(footer.hidden).toBe(false);
+    expect(composer.parentElement).toBe(footer);
+  });
+
+  it("an opened topic has the composer inside it; the bar at the bottom hides", () => {
     const { view, shown, footer } = setup();
     view.add([me(1, T - 3 * 3600, "old one"), aha(1, T - 3 * 3600 + 60, "done"), me(2, T, "order rice"), aha(2, T + 5, "ordered")]);
+    view.open(2);
     expect(shown()).toEqual(["▸old one", "▾order rice", "order rice", "ordered", "[composer]"]);
     expect(view.opened()).toBe(2);
     expect(footer.hidden).toBe(true);
@@ -78,6 +88,7 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
   it("[collapse all] is last in the chat while a topic is open, and only then", () => {
     const { view, col, collapseAll } = setup();
     view.add([me(1, T - 60, "first"), me(2, T, "second")]);
+    view.open(2);
     expect(col.lastElementChild).toBe(collapseAll);
     view.open(null);
     expect(col.contains(collapseAll)).toBe(false);
@@ -86,6 +97,7 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
   it("one topic open at a time: opening one closes the other, and its line closes it", () => {
     const { view, shown, col } = setup();
     view.add([me(1, T - 60, "first"), me(2, T, "second")]);
+    view.open(2);
     expect(view.opened()).toBe(2);
     (col.querySelector(".fold") as HTMLElement).click(); // topic 1's line
     expect(view.opened()).toBe(1);
@@ -142,6 +154,7 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
     const ask = me(1, T, "book it");
     card.seq = ++n;
     view.add([ask, card]);
+    view.open(1);
     const input = col.querySelector("input") as HTMLInputElement;
     input.value = "typed";
     const count = made();
@@ -151,13 +164,13 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
     expect(made()).toBe(count + 1); // only the new item's element was made
   });
 
-  it("a deleted topic goes, with its messages; the one going on before it opens instead", () => {
+  it("a deleted topic goes, with its messages; if it was open, every topic is collapsed", () => {
     const { view, shown } = setup();
     view.add([me(1, T - 60, "keep"), me(2, T, "gone")]);
-    expect(view.opened()).toBe(2);
+    view.open(2);
     view.add([{ seq: ++n, ts: T + 5, t: "topic", topic: 2, title: "", state: "deleted" } as Item]);
-    expect(shown()).toEqual(["▾keep", "keep", "[composer]"]);
-    expect(view.opened()).toBe(1);
+    expect(shown()).toEqual(["▸keep"]);
+    expect(view.opened()).toBe(null);
   });
 
   it("a topic that woke up on its own shows moving dots on its line, and nothing else changes", () => {
@@ -179,6 +192,7 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
   it("remake draws chosen items again (labels after the accounts arrive)", () => {
     const { view, col } = setup();
     view.add([aha(1, T, "in fe@example.com")]);
+    view.open(1);
     const before = col.querySelector("[data-seq]");
     view.remake((it) => it.role === "aha");
     expect(col.querySelector("[data-seq]")).not.toBe(before);

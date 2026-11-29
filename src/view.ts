@@ -4,7 +4,7 @@
 // oldest to newest by their last message, grouped by day, then Needs input; one topic open at a time, with the
 // composer inside it; the rest one line each. Each item's element is made once and kept, so a card keeps what's
 // typed in it. Everything else only changes the state and calls invalidate().
-import { type Schedule, type Topic, type TopicMeta, isBreak, lineTime, groups, topicsOf } from "./fold";
+import { type Schedule, type Topic, type TopicMeta, lineTime, groups, topicsOf } from "./fold";
 import type { Item } from "./store";
 
 export interface ViewDeps {
@@ -42,7 +42,6 @@ export function chatView(d: ViewDeps) {
   const now = d.now ?? (() => Date.now() / 1000);
   const frame = d.frame ?? ((fn: () => void) => requestAnimationFrame(fn));
   let open: number | null = null;
-  let chosen = false; // the person opened or closed a topic: no default open any more
   let queued = false;
   let wantBottom = false;
   let scrollTo: number | null = null; // a topic just opened: its line comes to the top on the next draw
@@ -149,7 +148,6 @@ export function chatView(d: ViewDeps) {
       el.tabIndex = 0;
       const n = t.n;
       const toggle = () => {
-        chosen = true;
         setOpen(open === n ? null : n);
       };
       el.onclick = toggle;
@@ -270,16 +268,6 @@ export function chatView(d: ViewDeps) {
     const list = topicsOf(all, synced, new Set(states.keys()));
     listed = list;
     const t = now();
-    // Until the person chooses, the newest topic is open while it's going on (no break since its last message).
-    if (!chosen) {
-      const newest = list[list.length - 1];
-      const going = newest && (!isBreak(newest.last, t) || (d.busy() && d.busyTopic() === newest.n));
-      const want = going ? newest.n : null;
-      if (want !== open) {
-        open = want;
-        d.opened?.(open);
-      }
-    }
     if (open !== null && !list.some((x) => x.n === open) && ![...pending.values()].some((p) => p.topic === open)) {
       open = null; // its history was cleared
       d.opened?.(null);
@@ -324,7 +312,6 @@ export function chatView(d: ViewDeps) {
     opened: () => open,
     /** Open topic n (or collapse every topic, null). */
     open(n: number | null): void {
-      chosen = true;
       setOpen(n);
     },
     /** The sync's list of topics: their titles and states, whatever the device keeps (SPEC §4.1). */
@@ -355,7 +342,6 @@ export function chatView(d: ViewDeps) {
           pending.delete(it.cid); // echoed back
           // A message sent with every topic collapsed started a topic: it's the open one now.
           if (p && !p.topic && typeof it.topic === "number") {
-            chosen = true;
             open = it.topic;
             d.opened?.(open);
           }

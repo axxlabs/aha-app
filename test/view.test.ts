@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Axxlabs Limited
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Item } from "../src/store";
 import { chatView } from "../src/view";
 
@@ -55,7 +55,7 @@ function setup(now = T + 600, busyTopic = 0, waking = 0, behind: Record<number, 
     [...col.querySelectorAll(".fold, .me, .aha, .card, .strip, .composer-in")].map((el) =>
       el.classList.contains("fold") ? `${el.classList.contains("open") ? "▾" : "▸"}${el.querySelector(".title")?.textContent}` : el.classList.contains("composer-in") ? "[composer]" : (el.textContent ?? ""),
     );
-  return { col, view, shown, footer, composer, collapseAll, opened, made: () => made };
+  return { col, scroller, view, shown, footer, composer, collapseAll, opened, made: () => made };
 }
 
 describe("the chat view (SPEC §4.1, §7.4)", () => {
@@ -227,5 +227,57 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
     const before = col.querySelector("[data-seq]");
     view.remake((it) => it.role === "aha");
     expect(col.querySelector("[data-seq]")).not.toBe(before);
+  });
+});
+
+describe("scrolling (2026-11-29: a message in a collapsed topic pulled the chat to the bottom)", () => {
+  const real = Element.prototype.getBoundingClientRect;
+  afterEach(() => {
+    Element.prototype.getBoundingClientRect = real;
+  });
+  /** A layout for jsdom: every row 100px tall, in document order, in a 300px scroller. */
+  function layout(col: HTMLElement, scroller: HTMLElement) {
+    const rows = () => [...col.querySelectorAll(".fold, .me, .aha, .card, .strip, .composer-in")] as HTMLElement[];
+    let top = 0;
+    Object.defineProperty(scroller, "clientHeight", { value: 300, configurable: true });
+    Object.defineProperty(scroller, "scrollHeight", { get: () => rows().length * 100, configurable: true });
+    Object.defineProperty(scroller, "scrollTop", {
+      get: () => top,
+      set: (v: number) => (top = Math.max(0, Math.min(v, rows().length * 100 - 300))),
+      configurable: true,
+    });
+    scroller.getBoundingClientRect = () => ({ top: 0, bottom: 300 }) as DOMRect;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      const all = rows();
+      const inside = all.map((r, i) => [r, i] as const).filter(([r]) => this === r || this.contains(r));
+      if (!inside.length) return { top: 0, bottom: 0 } as DOMRect;
+      return { top: inside[0][1] * 100 - top, bottom: (inside[inside.length - 1][1] + 1) * 100 - top } as DOMRect;
+    };
+    return { at: (v: number) => (top = v), top: () => top };
+  }
+
+  it("keeps what's on screen when another topic's line moves to the end", () => {
+    const { col, scroller, view, shown } = setup();
+    view.add([1, 2, 3, 4, 5, 6, 7, 8].map((t) => me(t, T + t, `topic ${t}`)));
+    view.draw();
+    const s = layout(col, scroller);
+    const rowOf = (text: string) => shown().indexOf(text);
+    const before = rowOf("▸topic 4");
+    s.at(before * 100); // topic 4's line at the top of the screen, the chat's end out of sight
+    view.add([aha(2, T + 50, "news in topic 2")]); // topic 2's line goes to the end
+    view.invalidate();
+    expect(rowOf("▸topic 2")).toBeGreaterThan(rowOf("▸topic 8"));
+    expect(rowOf("▸topic 4") * 100 - s.top()).toBe(0); // still at the top of the screen
+  });
+
+  it("follows new messages only when the chat is at its end", () => {
+    const { col, scroller, view } = setup();
+    view.add([1, 2, 3, 4, 5, 6].map((t) => me(t, T + t, `topic ${t}`)));
+    view.draw();
+    const s = layout(col, scroller);
+    s.at(scroller.scrollHeight - 300); // at the end
+    view.add([aha(1, T + 50, "news")]);
+    view.invalidate();
+    expect(s.top()).toBe(scroller.scrollHeight - 300);
   });
 });

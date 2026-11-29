@@ -49,6 +49,37 @@ export function chatView(d: ViewDeps) {
   const atBottom = () => d.scroller.scrollHeight - d.scroller.scrollTop - d.scroller.clientHeight < 80;
   const toBottom = () => (d.scroller.scrollTop = d.scroller.scrollHeight);
 
+  /** What's on screen, where it is: the chat's own rows, and inside the open topic its messages. */
+  function onScreen(): [Element, number][] {
+    const view = d.scroller.getBoundingClientRect();
+    const out: [Element, number][] = [];
+    const look = (parent: Element) => {
+      for (const el of parent.children) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom <= view.top || r.top >= view.bottom) continue;
+        out.push([el, r.top]);
+        if (open !== null && boxes.get(open) === el) look(el);
+      }
+    };
+    look(d.col);
+    return out;
+  }
+
+  /** Keep what was on screen where it was: by how far most of it moved, so a topic's line that went to the end
+   * (a new message in a topic above, SPEC §4.1) doesn't take the view with it. */
+  function keep(before: [Element, number][]): boolean {
+    const moved = new Map<number, number>();
+    for (const [el, top] of before) {
+      if (!d.col.contains(el)) continue; // gone from the chat
+      const by = Math.round(el.getBoundingClientRect().top - top);
+      moved.set(by, (moved.get(by) ?? 0) + 1);
+    }
+    if (moved.size === 0) return false;
+    const [by] = [...moved.entries()].sort((a, b) => b[1] - a[1])[0];
+    d.scroller.scrollTop += by;
+    return true;
+  }
+
   function elementFor(it: Item): HTMLElement | null {
     let el = els.get(it.seq);
     if (!el) {
@@ -279,6 +310,7 @@ export function chatView(d: ViewDeps) {
     const stick = wantBottom || atBottom();
     wantBottom = false;
     const fromBottom = d.scroller.scrollHeight - d.scroller.scrollTop;
+    const before = stick ? [] : onScreen();
     const all = [...items.values()];
     const states = new Map(all.filter((it) => it.t === "approval_state").map((it) => [String(it.id), String(it.state)]));
     const list = topicsOf(all, synced, new Set(states.keys()));
@@ -307,7 +339,7 @@ export function chatView(d: ViewDeps) {
     if (opened?.isConnected) {
       d.scroller.scrollTop += opened.getBoundingClientRect().top - d.scroller.getBoundingClientRect().top - 8;
     } else if (stick) toBottom();
-    else d.scroller.scrollTop = d.scroller.scrollHeight - fromBottom; // what's on screen stays put
+    else if (!keep(before)) d.scroller.scrollTop = d.scroller.scrollHeight - fromBottom; // what's on screen stays put
   }
 
   /** Draw on the next frame; `bottom`: then scroll to the end (a new message, coming back to the app). */

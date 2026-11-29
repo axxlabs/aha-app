@@ -564,8 +564,10 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     item(it, live) {
       view.add([it]);
       // "Working" comes only from the computer (typing frames and the sync): no guessing from what arrives,
-      // which turned it off at every message a task sends while it carries on (SPEC §3.3).
-      if (live) view.invalidate(true);
+      // which turned it off at every message a task sends while it carries on (SPEC §3.3). It follows only if
+      // the chat is at its end (view.ts draw): reading up, or another topic, nothing moves (2026-11-29: Run now
+      // on a check pulled the chat to the bottom, so did a message in a collapsed topic).
+      if (live) view.invalidate();
     },
     waiting(list) {
       behind = new Map(list.map((w) => [w.topic, w.behind]));

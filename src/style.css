@@ -389,11 +389,12 @@ code.fp { font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; letter-
 
 /* Security (SPEC §5.7): one narrow row per place: who, how often it asked, the trust */
 .security .places { display: flex; flex-direction: column; }
-.security .place { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
-.security .place .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Four fixed columns, so the counts and dropdowns line up: who, asked, trust, ⋯ */
+.security .place { display: grid; grid-template-columns: minmax(0, 1fr) 72px 132px 24px; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.security .place .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .security .place .who small { color: var(--muted); margin-left: 6px; font-size: 12px; }
-.security .place .asked { color: var(--muted); font-size: 12px; white-space: nowrap; }
-.security .place select { flex: none; font: inherit; font-size: 13px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--muted); }
+.security .place .asked { color: var(--muted); font-size: 12px; white-space: nowrap; text-align: right; }
+.security .place select { width: 100%; min-width: 0; font: inherit; font-size: 13px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--muted); }
 .security .place select.on { color: var(--ink); border-color: var(--accent, currentColor); }
 .security .link-btn { flex: none; border: 0; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; padding: 2px 4px; cursor: pointer; }
 .security .place-links { display: flex; flex-direction: column; gap: 4px; padding: 4px 0 8px 12px; font-size: 13px; }

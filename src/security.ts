@@ -95,7 +95,10 @@ export function openSecurity(client: Client, onClose: () => void): SecurityUi {
                 h("small", { class: "asked" }, `asked ${p.count}×`),
                 pick,
               );
-              if (!p.person) return row;
+              if (!p.person) {
+                row.append(h("span")); // the ⋯ column, empty: every row has the same four columns
+                return row;
+              }
               // A person: "Same person as…" links this row to another; each linked chat or address can be split off.
               const more = h("button", { class: "link-btn", type: "button", "aria-label": `Link ${p.name}`, title: "Same person as…", "aria-expanded": "false" }, "⋯");
               row.append(more);

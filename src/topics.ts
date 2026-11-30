@@ -64,7 +64,10 @@ export function scheduleStrip(client: Client, n: number, s: Schedule, running = 
   };
   const ends = s.done_when === "never" ? "until you stop it" : `until ${s.done_when}`;
   const line = h("p", { class: "strip-line" }, h("b", {}, nextWords(s, Date.now() / 1000, when)), ` · ${everyWords(s)}, ${ends}`);
-  const run = h("button", { class: "run", type: "button" }, "Run now");
+  // Run now says what's happening: waiting for the model, or running (2026-11-30: no sign of a press, so it was
+  // pressed twice).
+  const run = h("button", { class: "run", type: "button" }, running ? "Running…" : s.starting ? "Starting…" : "Run now");
+  if (running || s.starting) run.setAttribute("disabled", "");
   const edit = h("button", { class: "run", type: "button" }, "Edit");
   // Stop: this topic's run, now (greyed when nothing runs in it); Delete: the schedule (2026-11-30).
   const stop = h("button", { class: "run quiet", type: "button", title: running ? "Stop what it's doing now" : "Nothing running" }, "Stop");

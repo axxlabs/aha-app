@@ -28,6 +28,7 @@ export interface Schedule {
   next: number;
   checks: number;
   paused: boolean;
+  starting?: boolean; // Run now pressed, waiting for the model to be free
 }
 
 export interface Topic {

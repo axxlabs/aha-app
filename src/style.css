@@ -356,7 +356,8 @@ code.fp { font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; letter-
 .composer[hidden] { display: none; }
 .topic-box .composer-in { margin-top: 2px; }
 .composer-in form { max-width: 760px; margin: 0 auto; display: flex; align-items: flex-end; gap: 8px; }
-.strip { border: 2px solid var(--accent); border-radius: 12px; background: var(--card); padding: 8px 12px; font-size: 13px; }
+/* The schedule strip: tame, no border (2026-11-30: "drawing too much attention now that we put it in a fixed place"). */
+.strip { border: 0; border-radius: 12px; background: var(--soft); color: var(--muted); padding: 8px 12px; font-size: 13px; }
 .strip .strip-line { margin: 0; }
 .strip details { margin-top: 4px; color: var(--muted); }
 .strip details p { margin: 6px 0 0; color: var(--ink); }

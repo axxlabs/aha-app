@@ -189,7 +189,7 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
         "section",
         {},
         h("h4", {}, "Your browser"),
-        h("p", { class: "fine" }, "sha's browser remembers sites like your own browser does, so you stay signed in. On trusted sites it acts without asking you first. Logins you chose to save are kept encrypted on your computer."),
+        h("p", { class: "fine" }, "sha's browser remembers sites like your own browser does, so you stay signed in. Your passwords are never kept. On trusted sites it acts without asking you first."),
         sites,
         h("div", { class: "row" }, h("span", {}, "Trust a site", h("small", {}, "Acts there without asking.")), h("span", { class: "site-actions" }, trustInput, trustBtn)),
         siteNote,
@@ -214,7 +214,7 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
         {},
         h("h4", {}, "Clear"),
         h("div", { class: "row" }, h("span", {}, "Chat history", h("small", {}, "Deletes every topic and its messages from your computer and all your devices, and stops everything sha was checking on for you. Memories and sign-ins stay.")), clearHistory),
-        h("div", { class: "row" }, h("span", {}, "Browser data", h("small", {}, "Everything sha's browser remembers: every site is forgotten, with its sign-in, saved login and trust.")), clearBrowser),
+        h("div", { class: "row" }, h("span", {}, "Browser data", h("small", {}, "Everything sha's browser remembers: every site is forgotten, with its sign-in and trust.")), clearBrowser),
       ),
       h(
         "section",
@@ -300,7 +300,7 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
     if (e.key === "Enter") trustBtn.click();
   });
   clearBrowser.onclick = async () => {
-    if (!(await ask("Clear everything sha's browser remembers? Every site is forgotten: you'll be signed out everywhere, saved logins are deleted and no site stays trusted.", "Clear browser data"))) return;
+    if (!(await ask("Clear everything sha's browser remembers? Every site is forgotten: you'll be signed out everywhere and no site stays trusted.", "Clear browser data"))) return;
     clearBrowser.disabled = true;
     if (!(await client.send({ t: "browser_clear" }))) {
       clearBrowser.disabled = false;
@@ -401,23 +401,9 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
           ? list.map((s) => {
               const forget = h("button", { class: "btn", type: "button" }, "Forget");
               forget.onclick = async () => {
-                if (!(await ask(`Forget ${s.site}? You'll be signed out there${s.login_saved ? ", its saved login is deleted" : ""}${s.trusted ? ", and it's no longer trusted" : ""}.`, "Forget"))) return;
+                if (!(await ask(`Forget ${s.site}? You'll be signed out there${s.trusted ? ", and it's no longer trusted" : ""}.`, "Forget"))) return;
                 forget.setAttribute("disabled", "");
                 if (!(await client.send({ t: "browser_forget", site: s.site }))) forget.removeAttribute("disabled");
-              };
-              // A saved login (SPEC §5.8): a toggle that can only be turned off; a login card saves one.
-              const login = h("input", { type: "checkbox", "aria-label": `Saved login for ${s.site}` }) as HTMLInputElement;
-              login.checked = true;
-              login.onchange = async () => {
-                if (!(await ask(`Forget the saved login for ${s.site}?`, "Forget login"))) {
-                  login.checked = true;
-                  return;
-                }
-                login.disabled = true;
-                if (!(await client.send({ t: "login_forget", site: s.site }))) {
-                  login.checked = true;
-                  login.disabled = false;
-                }
               };
               // Trusted (SPEC §5.7): sha acts on this site without asking.
               const trust = h("input", { type: "checkbox", "aria-label": `Trust ${s.site}` }) as HTMLInputElement;
@@ -433,7 +419,7 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
                 "div",
                 { class: "row" },
                 h("span", {}, s.site),
-                h("span", { class: "site-actions" }, h("label", { class: "trust" }, trust, "Trusted"), ...(s.login_saved ? [h("label", { class: "trust" }, login, "Login saved")] : []), forget),
+                h("span", { class: "site-actions" }, h("label", { class: "trust" }, trust, "Trusted"), forget),
               );
             })
           : [h("p", { class: "fine" }, "Nothing yet.")]),

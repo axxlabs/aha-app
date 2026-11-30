@@ -209,7 +209,6 @@ export function pair(data: PairData, deviceName = defaultDeviceName()): Promise<
 export interface BrowserSite {
   site: string;
   trusted: boolean; // acts there without asking (SPEC §5.7)
-  login_saved: boolean; // a login saved on a login card (SPEC §5.8)
 }
 
 /** A model the computer can run (SPEC §3.2, Settings → Model). */
@@ -276,7 +275,7 @@ export function browserSites(raw: unknown): BrowserSite[] {
   if (!Array.isArray(raw)) return [];
   return raw
     .filter((s): s is BrowserSite => !!s && typeof s.site === "string" && s.site.length <= 255)
-    .map((s) => ({ site: s.site, trusted: s.trusted === true, login_saved: s.login_saved === true }));
+    .map((s) => ({ site: s.site, trusted: s.trusted === true }));
 }
 
 /** A topic whose message waits until the run in `behind` ends (SPEC §4.1 "One run per topic"). */

@@ -390,7 +390,7 @@ code.fp { font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; letter-
 /* Security (SPEC §5.7): one narrow row per place: who, how often it asked, the trust */
 .security .places { display: flex; flex-direction: column; }
 /* Four fixed columns, so the counts and dropdowns line up: who, asked, trust, ⋯ */
-.security .place { display: grid; grid-template-columns: minmax(0, 1fr) 72px 132px 24px; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.security .place { display: grid; grid-template-columns: minmax(0, 1fr) 72px 140px 24px; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .security .place .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .security .place .who small { color: var(--muted); margin-left: 6px; font-size: 12px; }
 .security .place .asked { color: var(--muted); font-size: 12px; white-space: nowrap; text-align: right; }

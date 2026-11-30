@@ -23,7 +23,8 @@ export interface Schedule {
   prompt: string;
   done_when: string;
   every: number; // seconds
-  at?: string[];
+  at?: string[]; // once "2026-12-24 09:00", daily "08:00", weekly "Mon 08:00", monthly "15 08:00"
+  repeat?: "once" | "daily" | "weekly" | "monthly";
   next: number;
   checks: number;
   paused: boolean;

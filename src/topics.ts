@@ -7,9 +7,15 @@ import { ask, h } from "./dom";
 import type { Schedule } from "./fold";
 import { formatDate } from "./markdown";
 
-/** "Every 30 min", "Every 4 hours", "Every day", "Every day at 08:00". */
-export function everyWords(s: Pick<Schedule, "every" | "at">): string {
-  if (s.at?.length) return `Every day at ${s.at.join(" and ")}`;
+/** "Every 30 min", "Every 4 hours", "Every day at 08:00", "Every week on Mon 08:00", "Once on 2026-12-24 09:00". */
+export function everyWords(s: Pick<Schedule, "every" | "at" | "repeat">): string {
+  if (s.at?.length) {
+    const times = s.at.join(" and ");
+    if (s.repeat === "once") return `Once on ${times}`;
+    if (s.repeat === "weekly") return `Every week on ${times}`;
+    if (s.repeat === "monthly") return `Every month on day ${s.at.map((t) => t.replace(" ", " at ")).join(" and ")}`;
+    return `Every day at ${times}`;
+  }
   const m = Math.round(s.every / 60);
   if (m % 1440 === 0) return m === 1440 ? "Every day" : `Every ${m / 1440} days`;
   if (m % 60 === 0) return m === 60 ? "Every hour" : `Every ${m / 60} hours`;
@@ -82,8 +88,10 @@ export function scheduleStrip(client: Client, n: number, s: Schedule): HTMLEleme
     const box = h("textarea", { rows: "5", maxlength: "2000" }, s.prompt) as HTMLTextAreaElement;
     const doneWhen = h("input", { type: "text", value: s.done_when, maxlength: "300", placeholder: "What ends it, or never" }) as HTMLInputElement;
     const every = h("input", { type: "number", min: "5", step: "1", value: String(Math.round(s.every / 60)) }) as HTMLInputElement;
-    const at = h("input", { type: "text", value: (s.at ?? []).join(", "), placeholder: "08:00, 18:00", autocapitalize: "off" }) as HTMLInputElement;
-    const nextAt = h("input", { type: "datetime-local", value: toLocalInput(Math.max(s.next, Date.now() / 1000)) }) as HTMLInputElement;
+    // The computer's own words for set times (background.parse_checks): "daily 08:00", "once 2026-12-24 09:00"…
+    const at = h("input", { type: "text", value: s.at?.length ? `${s.repeat ?? "daily"} ${s.at.join(", ")}` : "", placeholder: "daily 08:00 · weekly Mon 08:00 · monthly 15 08:00 · once 2026-12-24 09:00", autocapitalize: "off" }) as HTMLInputElement;
+    const nextShown = toLocalInput(Math.max(s.next, Date.now() / 1000));
+    const nextAt = h("input", { type: "datetime-local", value: nextShown }) as HTMLInputElement;
     const error = h("p", { class: "fine error", hidden: "" });
     const save = h("button", { class: "run", type: "button" }, "Save");
     const back = h("button", { class: "run quiet", type: "button" }, "Cancel");
@@ -93,7 +101,7 @@ export function scheduleStrip(client: Client, n: number, s: Schedule): HTMLEleme
       field("Waiting for", title),
       field("How it checks", box),
       field("Done when (or never)", doneWhen),
-      h("div", { class: "task-edit-row" }, field("Check every (minutes)", every), field("Or at times of day", at), field("Next check", nextAt)),
+      h("div", { class: "task-edit-row" }, field("Check every (minutes)", every), field("Or at set times", at), field("Next check", nextAt)),
       error,
       h("div", { class: "task-edit-actions" }, back, save),
     );
@@ -101,7 +109,7 @@ export function scheduleStrip(client: Client, n: number, s: Schedule): HTMLEleme
     back.onclick = () => strip.replaceWith(scheduleStrip(client, n, s));
     save.onclick = async () => {
       const minutes = Number(every.value);
-      const next = fromLocalInput(nextAt.value);
+      const next = nextAt.value === nextShown ? null : fromLocalInput(nextAt.value); // unchanged: the times set it
       if (!at.value.trim() && (!Number.isFinite(minutes) || minutes < 5)) {
         error.textContent = "Check at most every 5 minutes.";
         error.hidden = false;
@@ -114,7 +122,7 @@ export function scheduleStrip(client: Client, n: number, s: Schedule): HTMLEleme
         title: title.value.trim(),
         prompt: box.value.trim(),
         done_when: doneWhen.value.trim(),
-        ...(at.value.trim() ? { at: at.value.trim() } : { every: Math.round(minutes) * 60 }),
+        ...(at.value.trim() ? { when: at.value.trim() } : { every: Math.round(minutes) * 60 }),
         ...(next ? { next } : {}),
       });
       if (!sent) {

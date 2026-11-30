@@ -49,18 +49,20 @@ export function chatView(d: ViewDeps) {
   let collapsed: { n: number; top: number } | null = null; // a topic just collapsed: its line stays where it was
   const seenHere = new Map<number, number>(); // marks seen on this device or told by another, not in the meta yet
   const looking = d.looking ?? (() => document.visibilityState === "visible" && document.hasFocus());
-  // [↓ new]: in the open topic only, at the bottom of the screen while something it hasn't shown is below (SPEC §4.1
-  // "Seen"); another topic's news never shows it (2026-11-29).
+  // ↓ new: floating at the bottom of the screen while the open topic has something the person hasn't seen; it goes
+  // to the topic's end (SPEC §4.1 "Seen", 2026-11-30). Another topic's news never shows it.
   const newBelow = document.createElement("button");
   newBelow.type = "button";
-  newBelow.className = "cut new-below";
-  newBelow.textContent = "[↓ new]";
-  newBelow.title = "Go to what's new in this topic";
+  newBelow.className = "new-below";
+  newBelow.textContent = "↓ new";
+  newBelow.title = "Go to the end of this topic";
   newBelow.hidden = true;
   newBelow.onclick = () => {
-    const first = below()[0];
-    if (first) d.scroller.scrollTop += first.getBoundingClientRect().top - d.scroller.getBoundingClientRect().top - 8;
+    const box = open === null ? undefined : boxes.get(open);
+    if (!box?.isConnected) return;
+    d.scroller.scrollTop += box.getBoundingClientRect().bottom - d.scroller.getBoundingClientRect().bottom + 8;
   };
+  document.body.append(newBelow);
 
   const atBottom = () => d.scroller.scrollHeight - d.scroller.scrollTop - d.scroller.clientHeight < 80;
   const toBottom = () => (d.scroller.scrollTop = d.scroller.scrollHeight);
@@ -102,18 +104,15 @@ export function chatView(d: ViewDeps) {
     return (t?.unseen ?? []).map((seq) => els.get(seq)).filter((el): el is HTMLElement => !!el && d.col.contains(el));
   }
 
-  /** The open topic's unseen elements below the screen. */
-  function below(): HTMLElement[] {
-    const bottom = d.scroller.getBoundingClientRect().bottom;
-    return unseenEls().filter((el) => el.getBoundingClientRect().top >= bottom);
-  }
-
   /** What's on screen in the open topic while the person looks is seen: the mark moves on, here and on the
-   * computer, and [↓ new] shows only while something unseen is below. */
+   * computer, and ↓ new shows while something in it is unseen. */
   let seenTimer: ReturnType<typeof setTimeout> | null = null;
   function checkSeen(): void {
     seenTimer = null;
-    if (open === null) return;
+    if (open === null) {
+      newBelow.hidden = true;
+      return;
+    }
     const view = d.scroller.getBoundingClientRect();
     if (looking()) {
       let upTo = 0;
@@ -127,7 +126,7 @@ export function chatView(d: ViewDeps) {
         invalidate();
       }
     }
-    newBelow.hidden = below().length === 0;
+    newBelow.hidden = unseenEls().length === 0;
   }
   function seeSoon(): void {
     if (seenTimer === null) seenTimer = setTimeout(checkSeen, 300);
@@ -310,17 +309,14 @@ export function chatView(d: ViewDeps) {
     }
     const want: Node[] = [line(t)];
     if (d.remove && t.n) want.push(remover(t.n)); // at its top, under its line
-    // The strip goes where the check was asked for: under the card that set it up (its last one, if edited), else
-    // at the top when that card isn't in the history kept here (2026-11-29: "move it to the place where the request
-    // was made in the chat, not to the top").
+    // The strip is at the top, under the topic's line, always (2026-11-30: "move the schedule strip back to the
+    // top, always"; under the card that set the check up, it was out of sight in a long topic).
     const strip = stripFor(t);
-    const asked = strip ? [...t.items].reverse().find((it) => it.t === "approval" && it.kind === "task") : undefined;
-    if (strip && !asked) want.push(strip);
+    if (strip) want.push(strip);
     for (const it of t.items) {
       const node = elementFor(it);
       if (!node) continue;
       want.push(node);
-      if (strip && it === asked) want.push(strip);
       const state = it.t === "approval" ? states.get(String(it.id)) : undefined;
       if (state && !answered.has(it.seq)) {
         answered.add(it.seq);
@@ -399,7 +395,6 @@ export function chatView(d: ViewDeps) {
     if (d.busy() && (open === null || d.busyTopic() !== open) && !list.some((x) => x.n === d.busyTopic())) {
       want.push(d.working); // working on something not drawn yet (a new topic)
     }
-    if (open !== null) want.push(newBelow);
     if (open !== null && d.collapseAll) want.push(d.collapseAll); // after everything, where scrolling ends
     place(d.col, want);
     if (open === null && d.composer.parentElement !== d.footer) d.footer.append(d.composer);

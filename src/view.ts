@@ -20,7 +20,7 @@ export interface ViewDeps {
   busyTopic(): number; // the topic it works in (0: not known)
   waking?(): number; // a topic that woke up on its own and works now (0: none): its line shows it, nothing else
   behind?(n: number): number; // the topic n's message waits for (0: none), SPEC §4.1 "One run per topic"
-  strip?(n: number, s: Schedule): HTMLElement; // a scheduled topic's strip (SPEC §4.1)
+  strip?(n: number, s: Schedule, running: boolean): HTMLElement; // a scheduled topic's strip (SPEC §4.1); `running`: its Stop works
   remove?(n: number): void; // the open topic's Delete topic (SPEC §4.1)
   collapseAll?: HTMLElement; // [collapse all]: at the very end of the chat, while a topic is open
   opened?(n: number | null): void; // the open topic changed (the composer's placeholder)
@@ -324,10 +324,11 @@ export function chatView(d: ViewDeps) {
 
   function stripFor(t: Topic): HTMLElement | null {
     if (!t.schedule || !d.strip) return null;
-    const key = JSON.stringify(t.schedule);
+    const running = d.waking?.() === t.n || (d.busy() && d.busyTopic() === t.n); // its Stop works only then
+    const key = JSON.stringify(t.schedule) + running;
     let s = strips.get(t.n);
     if (!s || s.key !== key) {
-      s = { key, el: d.strip(t.n, t.schedule) };
+      s = { key, el: d.strip(t.n, t.schedule, running) };
       strips.set(t.n, s);
     }
     return s.el;

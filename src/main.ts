@@ -373,7 +373,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     busyTopic: () => busyTopic,
     waking: () => wakingTopic,
     behind: (n) => behind.get(n) ?? 0,
-    strip: (n, sched) => scheduleStrip(client, n, sched),
+    strip: (n, sched, running) => scheduleStrip(client, n, sched, running),
     remove(n) {
       void ask(`Delete topic #${n}? Its messages go from your computer and all your devices, and it stops anything it was checking on.`, "Delete topic").then((yes) => {
         if (yes) void client.send({ t: "topic_delete", topic: n });

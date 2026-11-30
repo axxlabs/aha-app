@@ -56,7 +56,7 @@ export function setIdleAfter(seconds: number): void {
   for (const el of document.querySelectorAll(".idle-line")) el.textContent = idleLine();
 }
 
-export function scheduleStrip(client: Client, n: number, s: Schedule): HTMLElement {
+export function scheduleStrip(client: Client, n: number, s: Schedule, running = false): HTMLElement {
   const when = (epoch: number) => {
     const d = new Date(epoch * 1000);
     const clock = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
@@ -66,9 +66,12 @@ export function scheduleStrip(client: Client, n: number, s: Schedule): HTMLEleme
   const line = h("p", { class: "strip-line" }, h("b", {}, nextWords(s, Date.now() / 1000, when)), ` · ${everyWords(s)}, ${ends}`);
   const run = h("button", { class: "run", type: "button" }, "Run now");
   const edit = h("button", { class: "run", type: "button" }, "Edit");
-  const stop = h("button", { class: "run quiet", type: "button" }, "Stop");
+  // Stop: this topic's run, now (greyed when nothing runs in it); Delete: the schedule (2026-11-30).
+  const stop = h("button", { class: "run quiet", type: "button", title: running ? "Stop what it's doing now" : "Nothing running" }, "Stop");
+  if (!running) stop.setAttribute("disabled", "");
+  const del = h("button", { class: "run quiet", type: "button", title: "It won't check on its own any more" }, "Delete");
   const about = h("details", {}, h("summary", {}, `Waiting for: ${s.waiting_for}`), h("p", {}, s.prompt), h("p", { class: "fine idle-line" }, idleLine()));
-  const strip = h("div", { class: "strip", role: "group", "aria-label": `Topic ${n} checks on its own` }, line, about, h("div", { class: "strip-actions" }, run, edit, stop));
+  const strip = h("div", { class: "strip", role: "group", "aria-label": `Topic ${n} checks on its own` }, line, about, h("div", { class: "strip-actions" }, run, edit, stop, del));
   run.onclick = async () => {
     run.setAttribute("disabled", "");
     run.textContent = "Starting…";
@@ -78,9 +81,13 @@ export function scheduleStrip(client: Client, n: number, s: Schedule): HTMLEleme
     }
   };
   stop.onclick = async () => {
-    if (!(await ask(`Stop topic ${n} checking on its own?`, "Stop checking"))) return;
     stop.setAttribute("disabled", "");
-    if (!(await client.send({ t: "topic_stop", topic: n }))) stop.removeAttribute("disabled");
+    if (!(await client.send({ t: "topic_halt", topic: n }))) stop.removeAttribute("disabled");
+  };
+  del.onclick = async () => {
+    if (!(await ask(`Delete topic ${n}'s schedule? The topic stays; it just won't check on its own.`, "Delete schedule"))) return;
+    del.setAttribute("disabled", "");
+    if (!(await client.send({ t: "topic_stop", topic: n }))) del.removeAttribute("disabled");
   };
   edit.onclick = () => {
     const field = (label: string, input: HTMLElement) => h("label", {}, h("span", {}, label), input);

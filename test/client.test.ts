@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, HISTORY_CHOICES, browserSites, isItem, cacheDays, gatewayProved, modelChoices, traceEvents, traceTime, parsePairLink, shortFingerprint } from "../src/client";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import * as c from "../src/crypto";
-import { places } from "../src/security";
+import { places, sorted } from "../src/security";
 
 const b64url = (b: Uint8Array) => c.b64e(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
@@ -31,6 +31,17 @@ describe("Settings → Your browser (SPEC §3.4, §7.4)", () => {
 });
 
 describe("Security (SPEC §5.7)", () => {
+  it("sorts by name, asked or trust, either way, ties in the computer's order", () => {
+    const p = (name: string, count: number, level: string) => ({ dest: name, name, how: "", count, last: 0, level, levels: ["ask", "read", "write"], person: false, members: [] });
+    const rows = [p("b.com", 5, "write"), p("A.com", 9, "ask"), p("c.com", 5, "read")];
+    const names = (key: "name" | "count" | "trust", down: boolean) => sorted(rows, { key, down }).map((x) => x.name);
+    expect(sorted(rows, null)).toBe(rows);
+    expect(names("name", false)).toEqual(["A.com", "b.com", "c.com"]);
+    expect(names("count", true)).toEqual(["A.com", "b.com", "c.com"]); // 9, then the two 5s as they came
+    expect(names("count", false)).toEqual(["b.com", "c.com", "A.com"]);
+    expect(names("trust", true)).toEqual(["b.com", "c.com", "A.com"]);
+  });
+
   it("keeps only well-formed places, in the computer's order", () => {
     const raw = [
       { dest: "site:waitrose.com", name: "waitrose.com", how: "site", count: 9, last: 1, level: "write", levels: ["ask", "read", "write"] },

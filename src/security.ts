@@ -33,6 +33,28 @@ export const LEVEL_NAMES: Record<string, string> = {
   allow: "Allow",
 };
 
+/** A column to sort by, and which way (SPEC §5.7): the computer's own order (most trusted, then most asked) until
+ * the person picks one. */
+export type SortKey = "name" | "count" | "trust";
+export interface Sort {
+  key: SortKey;
+  down: boolean;
+}
+
+const rank = (p: Place) => Math.max(0, p.levels.indexOf(p.level));
+
+/** The rows in the chosen order; ties keep the computer's order. */
+export function sorted(items: Place[], sort: Sort | null): Place[] {
+  if (!sort) return items;
+  const by: Record<SortKey, (a: Place, b: Place) => number> = {
+    name: (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
+    count: (a, b) => a.count - b.count,
+    trust: (a, b) => rank(a) - rank(b),
+  };
+  const sign = sort.down ? -1 : 1;
+  return items.map((p, i) => [p, i] as const).sort(([a, i], [b, j]) => sign * by[sort.key](a, b) || i - j).map(([p]) => p);
+}
+
 /** The computer's `security` list, keeping only well-formed entries. */
 export function places(raw: unknown): Place[] {
   if (!Array.isArray(raw)) return [];
@@ -70,12 +92,33 @@ export function openSecurity(client: Client, onClose: () => void): SecurityUi {
   close.onclick = shut;
   void client.send({ t: "security_request" });
 
-  return {
+  // The first row sorts by each column; a second tap turns it round. Kept while the pane is open, as the list comes
+  // again with every change.
+  let sort: Sort | null = null;
+  let last: Place[] = [];
+  let ui: SecurityUi;
+  const heads = () => {
+    const head = (key: SortKey, label: string, first: boolean) => {
+      const on = sort?.key === key;
+      const b = h("button", { type: "button", class: `sort${on ? " on" : ""}`, "aria-pressed": String(on) }, label, on ? (sort!.down ? " ↓" : " ↑") : "");
+      b.onclick = () => {
+        sort = on ? { key, down: !sort!.down } : { key, down: !first };
+        ui.show(last);
+      };
+      return b;
+    };
+    return h("div", { class: "place heads" }, head("name", "Name", true), head("count", "Asked", false), head("trust", "Trust", false), h("span"));
+  };
+
+  ui = {
     close: shut,
     show(items) {
+      last = items;
+      const rows = sorted(items, sort);
       list.replaceChildren(
+        ...(items.length ? [heads()] : []),
         ...(items.length
-          ? items.map((p) => {
+          ? rows.map((p) => {
               const pick = h("select", { "aria-label": `Trust for ${p.name}` }) as HTMLSelectElement;
               for (const l of p.levels) pick.append(h("option", { value: l }, LEVEL_NAMES[l] ?? l));
               pick.value = p.level;
@@ -128,4 +171,5 @@ export function openSecurity(client: Client, onClose: () => void): SecurityUi {
       );
     },
   };
+  return ui;
 }

@@ -335,8 +335,15 @@ async function chat(store: Store, identity: Identity): Promise<void> {
   const installed = matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
   const installHint = h("div", { class: "banner" }, "Safari may delete this pairing after 7 days without a visit. To keep sha on your Home Screen, add it (Share → Add to Home Screen) and pair it again there: it keeps its own data, so this pairing isn't in it.");
   installHint.hidden = !ios || installed;
+  // The topic filter (SPEC §7.4 "Filter"): only the topics whose content matches, each with its count. This device
+  // answers at once from what it keeps; the computer then answers from the whole history.
+  const filterBox = h("input", { type: "search", class: "filter", placeholder: "Filter topics", "aria-label": "Filter topics", autocapitalize: "off", spellcheck: "false" }) as HTMLInputElement;
+  const filterBar = h("div", { class: "filter-bar" }, filterBox);
+  let searchId = 0; // only the answer to what's typed now counts
+  let searchTimer = 0;
   app.replaceChildren(
     h("header", { class: "top" }, mark(), h("div", { class: "right" }, statusBox, live.el, securityBtn, memoryBtn, menu)),
+    filterBar,
     installHint,
     banner,
     scroller,
@@ -703,6 +710,10 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     memories(list, topics) {
       memoryUi?.show(list, topics);
     },
+    search(id, found) {
+      if (id !== searchId || !filterBox.value.trim()) return; // an answer to what was typed before
+      view.filter(new Map(found.map((x) => [x.topic, x.count])));
+    },
     security(items) {
       securityUi?.show(items);
     },
@@ -765,6 +776,23 @@ async function chat(store: Store, identity: Identity): Promise<void> {
   toBottom();
   setStatus(false, false);
   await client.start();
+
+  filterBox.addEventListener("input", () => {
+    const q = filterBox.value.trim();
+    clearTimeout(searchTimer);
+    searchId += 1;
+    if (!q) return view.filter(null);
+    view.filter(view.localMatches(q));
+    const id = searchId;
+    searchTimer = window.setTimeout(() => void client.send({ t: "search", q, id }), 250);
+  });
+  filterBox.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !filterBox.value) return;
+    e.preventDefault();
+    e.stopPropagation(); // Escape here clears the filter, not the open topic
+    filterBox.value = "";
+    filterBox.dispatchEvent(new Event("input"));
+  });
 
   // older history on demand
   let loadingOlder = false;

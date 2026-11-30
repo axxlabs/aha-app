@@ -158,6 +158,26 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
     expect(col.querySelector(".working.behind")?.textContent).toBe("sha will answer once #1 is done.");
   });
 
+  it("the filter shows only matching topics, each with its count, and the device answers at once", () => {
+    const { view, col } = setup();
+    view.add([me(1, T, "Book the Café Rouge"), me(2, T + 60, "parcel tracking"), me(1, T + 120, "cafe at 8 please")]);
+    view.topics([{ topic: 1, title: "Dinner", state: "" }, { topic: 2, title: "Parcel", state: "" }]);
+    view.draw();
+    const local = view.localMatches("CAFE");
+    expect([...local]).toEqual([[1, 2]]); // accents and case don't matter
+    view.filter(local);
+    view.draw();
+    expect([...col.querySelectorAll(".fold .title")].map((e) => e.textContent)).toEqual(["Dinner"]);
+    expect(col.querySelector(".fold .match-count")?.textContent).toBe("2");
+    view.filter(new Map([[2, 0]])); // the computer's answer: a title match, no count
+    view.draw();
+    expect([...col.querySelectorAll(".fold .title")].map((e) => e.textContent)).toEqual(["Parcel"]);
+    expect(col.querySelector(".fold .match-count")).toBeNull();
+    view.filter(null);
+    view.draw();
+    expect(col.querySelectorAll(".fold").length).toBe(2);
+  });
+
   it("shows a scheduled topic's next wake on its line", () => {
     const { view, col } = setup();
     view.add([me(1, T, "parcel")]);

@@ -31,6 +31,21 @@ export interface ViewDeps {
   reply?(topic: number, text: string): void; // a quick reply tapped: sent as the person's message (SPEC §7.4)
 }
 
+/** Lower case, accents off: "Café" finds "cafe" (as the computer's search.fold). */
+export function fold(text: string): string {
+  return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+/** What a person reads in a chat item, for the filter (as the computer's search.item_text). */
+export function itemText(it: Item): string {
+  if (it.t === "msg" || it.t === "act") return typeof it.text === "string" ? it.text : "";
+  if (it.t === "approval") {
+    const fields = Array.isArray(it.fields) ? (it.fields as { value?: unknown; kind?: unknown }[]) : [];
+    return `${typeof it.title === "string" ? it.title : ""} ${fields.filter((f) => f && f.kind !== "secret").map((f) => String(f.value ?? "")).join(" ")}`;
+  }
+  return "";
+}
+
 export function chatView(d: ViewDeps) {
   const items = new Map<number, Item>();
   const els = new Map<number, HTMLElement>();
@@ -246,6 +261,9 @@ export function chatView(d: ViewDeps) {
     return null;
   }
 
+  // The topic filter (SPEC §7.4 "Filter"): topic → how many of its items match; null when not filtering.
+  let matches: Map<number, number> | null = null;
+
   function line(t: Topic): HTMLElement {
     let el = lines.get(t.n);
     if (!el) {
@@ -289,7 +307,9 @@ export function chatView(d: ViewDeps) {
     const corner = isOpen ? (t.used !== undefined ? [used] : []) : [time];
     // Something new in it the person hasn't seen (SPEC §4.1 "Seen"): a dot, no count.
     const fresh = !isOpen && t.unseen.length ? [Object.assign(document.createElement("span"), { className: "new-dot", title: "New" })] : [];
-    el.replaceChildren(chevron, ...(t.n ? [num] : []), title, ...(icon ? [icon] : []), ...fresh, ...corner);
+    const hits = matches?.get(t.n) ?? 0;
+    const count = hits ? [Object.assign(document.createElement("span"), { className: "match-count", textContent: String(hits), title: `${hits} ${hits === 1 ? "match" : "matches"}` })] : [];
+    el.replaceChildren(chevron, ...(t.n ? [num] : []), title, ...count, ...(icon ? [icon] : []), ...fresh, ...corner);
     if (t.needsInput && t.question && !isOpen) {
       const q = document.createElement("span");
       q.className = "question";
@@ -410,9 +430,10 @@ export function chatView(d: ViewDeps) {
     const before = stick ? [] : onScreen();
     const all = [...items.values()];
     const states = new Map(all.filter((it) => it.t === "approval_state").map((it) => [String(it.id), String(it.state)]));
-    const list = topicsOf(all, synced, new Set(states.keys()), seenHere);
-    listed = list;
-    if (open !== null && !list.some((x) => x.n === open) && ![...pending.values()].some((p) => p.topic === open)) {
+    const every = topicsOf(all, synced, new Set(states.keys()), seenHere);
+    listed = every;
+    const list = matches ? every.filter((x) => matches!.has(x.n) || x.n === open) : every;
+    if (open !== null && !every.some((x) => x.n === open) && ![...pending.values()].some((p) => p.topic === open)) {
       open = null; // its history was cleared
       d.opened?.(null);
     }
@@ -542,6 +563,23 @@ export function chatView(d: ViewDeps) {
       if (seq <= (seenHere.get(n) ?? 0)) return;
       seenHere.set(n, seq);
       invalidate();
+    },
+    /** Show only these topics, each with its count of matching items (SPEC §7.4 "Filter"); null: all. */
+    filter(m: Map<number, number> | null): void {
+      matches = m;
+      invalidate();
+    },
+    /** The filter over what this device keeps, while the computer searches everything: topic → matching items. */
+    localMatches(query: string): Map<number, number> {
+      const words = fold(query).split(/\s+/).filter(Boolean);
+      const out = new Map<number, number>();
+      if (!words.length) return out;
+      const has = (text: string) => words.every((w) => fold(text).includes(w));
+      for (const it of items.values()) {
+        if (typeof it.topic === "number" && it.topic > 0 && has(itemText(it))) out.set(it.topic, (out.get(it.topic) ?? 0) + 1);
+      }
+      for (const t of listed) if (!out.has(t.n) && has(t.title)) out.set(t.n, 0);
+      return out;
     },
     /** The person may be looking again (the window got the focus back): what's on screen is seen. */
     look: seeSoon,

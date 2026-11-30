@@ -296,6 +296,7 @@ export interface Events {
   historyStart(start: number): void; // items before `start` were deleted on the computer
   historySettings(days: number | null): void;
   memories(items: { id: string; text: string }[], topics: { id: string; title: string; text: string; ts: number }[]): void;
+  search?(id: number, topics: { topic: number; count: number }[]): void; // the topic filter's answer (SPEC §7.4)
   security?(items: Place[]): void; // Security: where cards went, the most trusted then most asked first (SPEC §5.7)
   topics(list: TopicMeta[]): void; // every topic's title and state, with each sync (SPEC §4.1)
   waiting?(list: Behind[]): void; // the topics whose message waits for another topic's run (SPEC §4.1)
@@ -481,6 +482,12 @@ export class Client {
         break;
       case "memories":
         this.on.memories(msg.items ?? [], Array.isArray(msg.topics) ? msg.topics : []);
+        break;
+      case "search":
+        if (typeof msg.id === "number" && Array.isArray(msg.topics)) {
+          const found = (msg.topics as unknown[]).filter((x): x is { topic: number; count: number } => !!x && typeof (x as { topic?: unknown }).topic === "number" && typeof (x as { count?: unknown }).count === "number");
+          this.on.search?.(msg.id, found);
+        }
         break;
       case "security":
         this.on.security?.(places(msg.items));

@@ -47,7 +47,7 @@ export function chatView(d: ViewDeps) {
   let open: number | null = null;
   let queued = false;
   let wantBottom = false;
-  let scrollTo: number | null = null; // a topic just opened: its line comes to the top on the next draw
+  let scrollTo: number | null = null; // a topic just opened: its end comes to the bottom on the next draw
   let collapsed: { n: number; top: number } | null = null; // a topic just collapsed: its line stays where it was
   const seenHere = new Map<number, number>(); // marks seen on this device or told by another, not in the meta yet
   const looking = d.looking ?? (() => document.visibilityState === "visible" && document.hasFocus());
@@ -322,10 +322,9 @@ export function chatView(d: ViewDeps) {
     }
     const want: Node[] = [line(t)];
     if (d.remove && t.n) want.push(remover(t.n)); // at its top, under its line
-    // The strip is at the top, under the topic's line, always (2026-11-30: "move the schedule strip back to the
-    // top, always"; under the card that set the check up, it was out of sight in a long topic).
+    // The strip is at the end, over the message box, always (2026-11-30: "move the scheduled poll stick to
+    // bottom... let's be bottom centric"): an opened topic shows its end.
     const strip = stripFor(t);
-    if (strip) want.push(strip);
     for (const it of t.items) {
       const node = elementFor(it);
       if (!node) continue;
@@ -344,6 +343,7 @@ export function chatView(d: ViewDeps) {
     if (working) want.push(d.working);
     const behind = working ? null : behindWords(t);
     if (behind) want.push(behindLine(t.n, behind.line));
+    if (strip) want.push(strip);
     want.push(d.composer);
     place(el, want);
     return el;
@@ -439,7 +439,9 @@ export function chatView(d: ViewDeps) {
     place(d.col, want);
     if (open === null && d.composer.parentElement !== d.footer) d.footer.append(d.composer);
     d.footer.hidden = open !== null;
-    const opened = scrollTo === null ? undefined : lines.get(scrollTo);
+    // Bottom first (2026-11-30: "let's be bottom centric"): an opened topic shows its end, where its latest
+    // message and the message box are.
+    const opened = scrollTo === null ? undefined : boxes.get(scrollTo);
     scrollTo = null;
     const shut = collapsed && lines.get(collapsed.n);
     const shutTop = collapsed?.top ?? 0;
@@ -447,7 +449,7 @@ export function chatView(d: ViewDeps) {
     if (shut && d.col.contains(shut)) {
       d.scroller.scrollTop += shut.getBoundingClientRect().top - d.scroller.getBoundingClientRect().top - shutTop;
     } else if (opened?.isConnected) {
-      d.scroller.scrollTop += opened.getBoundingClientRect().top - d.scroller.getBoundingClientRect().top - 8;
+      d.scroller.scrollTop += opened.getBoundingClientRect().bottom - d.scroller.getBoundingClientRect().bottom + 8;
     } else if (stick) toBottom();
     else if (!keep(before)) d.scroller.scrollTop = d.scroller.scrollHeight - fromBottom; // what's on screen stays put
     d.news?.(list.some((x) => x.unseen.length > 0 && x.n !== open) || unseenEls().length > 0);

@@ -199,22 +199,22 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
     expect(footer.hidden).toBe(false);
   });
 
-  it("a scheduled topic's strip is at the top, even with the card that set up the check", () => {
+  it("a scheduled topic's strip is at the end, over the message box", () => {
     const { view, shown } = setup();
     const sched = { waiting_for: "Reply", prompt: "x", done_when: "she replies", every: 300, next: T + 900, checks: 0, paused: false };
     view.add([me(1, T, "message her"), aha(1, T + 5, "sent"), me(1, T + 60, "monitor it"), { seq: ++n, ts: T + 61, t: "approval", id: "s1", kind: "task", topic: 1 } as Item, aha(1, T + 62, "watching")]);
     view.topics([{ topic: 1, title: "Natalia", state: "scheduled", schedule: sched }]);
     view.open(1);
-    expect(shown()).toEqual(["▾Natalia", "[strip]", "message her", "sent", "monitor it", "s1", "watching", "[composer]"]);
+    expect(shown()).toEqual(["▾Natalia", "message her", "sent", "monitor it", "s1", "watching", "[strip]", "[composer]"]);
   });
 
-  it("a scheduled topic whose card isn't kept has its strip at the top", () => {
+  it("a scheduled topic whose card isn't kept has its strip at the end too", () => {
     const { view, shown } = setup();
     const sched = { waiting_for: "Reply", prompt: "x", done_when: "she replies", every: 300, next: T + 900, checks: 0, paused: false };
     view.add([me(1, T, "watching")]);
     view.topics([{ topic: 1, title: "Natalia", state: "scheduled", schedule: sched }]);
     view.open(1);
-    expect(shown()).toEqual(["▾Natalia", "[strip]", "watching", "[composer]"]);
+    expect(shown()).toEqual(["▾Natalia", "watching", "[strip]", "[composer]"]);
   });
 
   it("an open topic shows how full its context got, top right, where a closed one shows its time", () => {

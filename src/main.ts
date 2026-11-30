@@ -14,6 +14,7 @@ import { detailsLines } from "./details";
 import { statsPanel } from "./stats";
 import { type SettingsUi, openSettings } from "./settings";
 import { type MemoryUi, openMemory } from "./memory";
+import { type SecurityUi, openSecurity } from "./security";
 import { dayWords } from "./fold";
 import { scheduleStrip, setIdleAfter } from "./topics";
 import { formatDate, render } from "./markdown";
@@ -231,6 +232,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
   const live = statsPanel(); // between "home · online" and the buttons (SPEC §7.4 "Live diagnostics")
   const menu = h("button", { class: "icon-btn", type: "button", "aria-label": "Settings", title: "Settings" }, icon(ICONS.gear));
   const memoryBtn = h("button", { class: "icon-btn", type: "button", "aria-label": "Memory", title: "Memory" }, icon(ICONS.memory));
+  const securityBtn = h("button", { class: "icon-btn", type: "button", "aria-label": "Security", title: "Security" }, icon(ICONS.shield));
   const banner = h("div", { class: "banner", hidden: "" });
   const col = h("div", { class: "col" });
   // A link in a reply, in the installed app with "In my browser" chosen: hand it to the phone's browser (links.ts).
@@ -266,7 +268,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
       if (document.querySelector("dialog.ask[open]")) return; // a question (dom.ts ask) takes Escape: Cancel
       // Settings or Memories open: the first Escape closes it, wherever the focus is; the next collapses
       // (2026-11-29: with the focus in the chat, Escape did nothing while Settings was open beside it).
-      if (settingsUi || memoryUi) {
+      if (settingsUi || memoryUi || securityUi) {
         e.preventDefault();
         closePanes();
         return;
@@ -334,7 +336,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
   const installHint = h("div", { class: "banner" }, "Safari may delete this pairing after 7 days without a visit. To keep sha on your Home Screen, add it (Share → Add to Home Screen) and pair it again there: it keeps its own data, so this pairing isn't in it.");
   installHint.hidden = !ios || installed;
   app.replaceChildren(
-    h("header", { class: "top" }, mark(), h("div", { class: "right" }, statusBox, live.el, memoryBtn, menu)),
+    h("header", { class: "top" }, mark(), h("div", { class: "right" }, statusBox, live.el, securityBtn, memoryBtn, menu)),
     installHint,
     banner,
     scroller,
@@ -701,6 +703,9 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     memories(list, topics) {
       memoryUi?.show(list, topics);
     },
+    security(items) {
+      securityUi?.show(items);
+    },
     topics(list) {
       view.topics(list);
     },
@@ -892,12 +897,14 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     showPending(cid, text, client.computer, image, topic);
   });
 
-  // Settings and Memory share the side pane: each button toggles its own, and opening one closes the other.
+  // Settings, Memory and Security share the side pane: each button toggles its own, and opening one closes the other.
   let settingsUi: SettingsUi | null = null;
   let memoryUi: MemoryUi | null = null;
+  let securityUi: SecurityUi | null = null;
   const closePanes = () => {
     settingsUi?.close();
     memoryUi?.close();
+    securityUi?.close();
   };
   menu.onclick = () => {
     if (settingsUi) return settingsUi.close();
@@ -909,12 +916,17 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     closePanes();
     memoryUi = openMemory(client, () => (memoryUi = null));
   };
+  securityBtn.onclick = () => {
+    if (securityUi) return securityUi.close();
+    closePanes();
+    securityUi = openSecurity(client, () => (securityUi = null));
+  };
 
   // Back (Android's edge swipe, the browser's button) does what Escape does on a desktop, one thing at a time: a
   // question is cancelled, Settings or Memory closes, the open topic collapses. With everything collapsed it leaves
   // the app, as Back does anywhere (2026-11-30). So a history entry of our own sits on top only while something is
   // open, added after a tap or key (Chrome skips entries a page adds without one) and taken off once all is closed.
-  const anyOpen = () => view.opened() !== null || !!settingsUi || !!memoryUi || !!document.querySelector("dialog[open]");
+  const anyOpen = () => view.opened() !== null || !!settingsUi || !!memoryUi || !!securityUi || !!document.querySelector("dialog[open]");
   let held = !!(history.state as { sha?: number } | null)?.sha; // a reload on our entry: it's still there
   let unholding = false; // our history.back() is on its way: its popstate isn't the person's Back
   const holdBack = () => {
@@ -942,7 +954,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     const dialog = document.querySelector<HTMLDialogElement>("dialog.ask[open]");
     const other = document.querySelector<HTMLDialogElement>("dialog[open]:not(.sheet)");
     if (dialog) dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
-    else if (settingsUi || memoryUi) closePanes();
+    else if (settingsUi || memoryUi || securityUi) closePanes();
     else if (other) {
       if (other.dispatchEvent(new Event("cancel", { cancelable: true }))) other.close();
     } else if (view.opened() !== null) view.open(null);

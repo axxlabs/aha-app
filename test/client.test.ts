@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, HISTORY_CHOICES, browserSites, isItem, cacheDays, gatewayProved, modelChoices, traceEvents, traceTime, parsePairLink, shortFingerprint } from "../src/client";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import * as c from "../src/crypto";
+import { cardUses } from "../src/security";
 
 const b64url = (b: Uint8Array) => c.b64e(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
@@ -24,11 +25,24 @@ describe("pairing links (SPEC §6.4)", () => {
 
 describe("Settings → Your browser (SPEC §3.4, §7.4)", () => {
   it("shows only well-formed sites from the computer", () => {
-    expect(browserSites([{ site: "waitrose.com", trusted: true }, { site: "news.example", trusted: "yes" }, { site: 5 }, null, "x"])).toEqual([
-      { site: "waitrose.com", trusted: true },
-      { site: "news.example", trusted: false },
-    ]);
+    expect(browserSites([{ site: "waitrose.com" }, { site: "news.example" }, { site: 5 }, null, "x"])).toEqual([{ site: "waitrose.com" }, { site: "news.example" }]);
     expect(browserSites(undefined)).toEqual([]);
+  });
+});
+
+describe("Security (SPEC §5.7)", () => {
+  it("keeps only well-formed card uses, in the computer's order", () => {
+    const raw = [
+      { key: "message:whatsapp.com:Natalia", kind: "message", to: "Natalia · whatsapp.com", count: 9, last: 1, trusted: true },
+      { key: "open:waitrose.com", kind: "browse", to: "waitrose.com", count: 3, trusted: "yes" },
+      { key: 5, kind: "x", count: 1 },
+      null,
+    ];
+    expect(cardUses(raw)).toEqual([
+      { key: "message:whatsapp.com:Natalia", kind: "message", to: "Natalia · whatsapp.com", count: 9, last: 1, trusted: true },
+      { key: "open:waitrose.com", kind: "browse", to: "waitrose.com", count: 3, last: 0, trusted: false },
+    ]);
+    expect(cardUses(undefined)).toEqual([]);
   });
 });
 

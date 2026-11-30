@@ -101,8 +101,6 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
   // Your browser (SPEC §3.4, §7.4): what sha's browser on the computer remembers for this person.
   const sites = h("div", {}, h("p", { class: "fine" }, client.computer ? "Loading…" : "Your computer is offline."));
   const clearBrowser = h("button", { class: "btn danger", type: "button", disabled: "" }, "Clear browser");
-  const trustInput = h("input", { type: "text", placeholder: "e.g. waitrose.com", "aria-label": "A site to trust", autocapitalize: "off", spellcheck: "false" }) as HTMLInputElement;
-  const trustBtn = h("button", { class: "btn", type: "button" }, "Trust") as HTMLButtonElement;
   const siteNote = h("p", { class: "fine", hidden: "" });
   // Model (SPEC §3.2): one choice for the whole household, since there is one graphics card.
   const model = h("select", { "aria-label": "Model", disabled: "" }) as HTMLSelectElement;
@@ -209,9 +207,8 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
         "details",
         { class: "fold" },
         h("summary", {}, h("h4", {}, "Your browser")),
-        h("p", { class: "fine" }, "sha's browser remembers sites like your own browser does, so you stay signed in. Your passwords are never kept. On trusted sites it acts without asking you first."),
+        h("p", { class: "fine" }, "sha's browser remembers sites like your own browser does, so you stay signed in. Your passwords are never kept. What sha may do without asking is in Security."),
         sites,
-        h("div", { class: "row" }, h("span", {}, "Trust a site", h("small", {}, "Acts there without asking.")), h("span", { class: "site-actions" }, trustInput, trustBtn)),
         siteNote,
       ),
       h(
@@ -233,7 +230,7 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
         {},
         h("h4", {}, "Clear"),
         h("div", { class: "row" }, h("span", {}, "Chat history", h("small", {}, "Deletes every topic and its messages from your computer and all your devices, and stops everything sha was checking on for you. Memories and sign-ins stay.")), clearHistory),
-        h("div", { class: "row" }, h("span", {}, "Browser data", h("small", {}, "Everything sha's browser remembers: every site is forgotten, with its sign-in and trust.")), clearBrowser),
+        h("div", { class: "row" }, h("span", {}, "Browser data", h("small", {}, "Everything sha's browser remembers: every site is forgotten, with its sign-in.")), clearBrowser),
       ),
       h("section", {}, h("h4", {}, "Your devices"), devices, h("div", { class: "row" }, h("span", {}, "Unpair this device", h("small", {}, "Deletes its keys and cached messages.")), unpair)),
       h("section", {}, h("h4", {}, "Help"), h("div", { class: "row" }, h("span", {}, "Report a problem", h("small", {}, "You choose what's shared, and see it before it's sent.")), reportBtn)),
@@ -294,23 +291,8 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
       clearHistory.disabled = false;
     }
   };
-  trustBtn.onclick = async () => {
-    const site = trustInput.value.trim();
-    if (!site) return;
-    siteNote.hidden = true;
-    trustBtn.disabled = true;
-    if (await client.send({ t: "browser_trust", site, trusted: true })) trustInput.value = "";
-    else {
-      trustBtn.disabled = false;
-      siteNote.textContent = "Your computer is offline: try again when it's back.";
-      siteNote.hidden = false;
-    }
-  };
-  trustInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") trustBtn.click();
-  });
   clearBrowser.onclick = async () => {
-    if (!(await ask("Clear everything sha's browser remembers? Every site is forgotten: you'll be signed out everywhere and no site stays trusted.", "Clear browser data"))) return;
+    if (!(await ask("Clear everything sha's browser remembers? Every site is forgotten: you'll be signed out everywhere.", "Clear browser data"))) return;
     clearBrowser.disabled = true;
     if (!(await client.send({ t: "browser_clear" }))) {
       clearBrowser.disabled = false;
@@ -405,32 +387,16 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
     showBrowser(list) {
       clearBrowser.disabled = !list.length;
       clearBrowser.textContent = "Clear browser";
-      trustBtn.disabled = false;
       sites.replaceChildren(
         ...(list.length
           ? list.map((s) => {
               const forget = h("button", { class: "btn", type: "button" }, "Forget");
               forget.onclick = async () => {
-                if (!(await ask(`Forget ${s.site}? You'll be signed out there${s.trusted ? ", and it's no longer trusted" : ""}.`, "Forget"))) return;
+                if (!(await ask(`Forget ${s.site}? You'll be signed out there.`, "Forget"))) return;
                 forget.setAttribute("disabled", "");
                 if (!(await client.send({ t: "browser_forget", site: s.site }))) forget.removeAttribute("disabled");
               };
-              // Trusted (SPEC §5.7): sha acts on this site without asking.
-              const trust = h("input", { type: "checkbox", "aria-label": `Trust ${s.site}` }) as HTMLInputElement;
-              trust.checked = s.trusted;
-              trust.onchange = async () => {
-                trust.disabled = true;
-                if (!(await client.send({ t: "browser_trust", site: s.site, trusted: trust.checked }))) {
-                  trust.checked = !trust.checked;
-                  trust.disabled = false;
-                }
-              };
-              return h(
-                "div",
-                { class: "row" },
-                h("span", {}, s.site),
-                h("span", { class: "site-actions" }, h("label", { class: "trust" }, trust, "Trusted"), forget),
-              );
+              return h("div", { class: "row" }, h("span", {}, s.site), h("span", { class: "site-actions" }, forget));
             })
           : [h("p", { class: "fine" }, "Nothing yet.")]),
       );

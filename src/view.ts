@@ -4,7 +4,7 @@
 // oldest to newest by their last message, grouped by day, then Needs input; one topic open at a time, with the
 // composer inside it; the rest one line each. Each item's element is made once and kept, so a card keeps what's
 // typed in it. Everything else only changes the state and calls invalidate().
-import { type Schedule, type Topic, type TopicMeta, lineTime, groups, topicsOf } from "./fold";
+import { type Schedule, type Topic, type TopicMeta, lineTime, groups, nextTime, topicsOf } from "./fold";
 import type { Item } from "./store";
 
 export interface ViewDeps {
@@ -254,7 +254,7 @@ export function chatView(d: ViewDeps) {
       return bars;
     }
     if (t.state === "scheduled" && t.schedule) {
-      return span("scheduled", t.schedule.paused ? "⏱" : `⏱ ${lineTime(t.schedule.next)}`, "Checks on its own");
+      return span("scheduled", t.schedule.paused ? "⏱" : `⏱ ${nextTime(t.schedule.next)}`, "Checks on its own");
     }
     if (t.state === "done") return span("done", "✓", "Done");
     if (t.state === "failed") return span("failed", "!", "Couldn't be done");

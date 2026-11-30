@@ -125,6 +125,19 @@ export function lineTime(ts: number): string {
   return new Date(ts * 1000).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 }
 
+/** When a topic checks next, on its line: the time today; the weekday and time within the week ("Thu 08:00");
+ * further off, the date and time (2026-11-30: a weekly or monthly check showed a bare time, as if today). */
+export function nextTime(ts: number, now: number = Date.now() / 1000): string {
+  const d = new Date(ts * 1000);
+  const n = new Date(now * 1000);
+  const midnight = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((midnight(d) - midnight(n)) / 86_400_000);
+  const time = lineTime(ts);
+  if (days <= 0) return time;
+  if (days < 7) return `${d.toLocaleDateString(undefined, { weekday: "short" })} ${time}`;
+  return `${formatDate(d, n)} ${time}`;
+}
+
 /** A day's heading in the chat (SPEC §7.4 "Topics"): "Today", "Yesterday", "Last week · <date>" for the five days
  * before, then the date. */
 export function dayWords(ts: number, now: number): string {

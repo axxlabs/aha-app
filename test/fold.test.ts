@@ -101,3 +101,18 @@ describe("the idle line", () => {
     expect(idleLine(60)).toBe("Checks run after a minute with no one using sha.");
   });
 });
+
+describe("a scheduled topic's next check, on its line", () => {
+  it("is a time today, a weekday and time this week, a date and time later", async () => {
+    const { nextTime } = await import("../src/fold");
+    const now = new Date(2026, 10, 30, 23, 0).getTime() / 1000; // a Monday
+    const at = (d: number, h: number) => new Date(2026, 10, d, h, 0).getTime() / 1000;
+    const time = (ts: number) => new Date(ts * 1000).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    const today = at(30, 23) + 600;
+    const tue = new Date(2026, 11, 1, 8, 0).getTime() / 1000;
+    const later = new Date(2026, 11, 15, 8, 0).getTime() / 1000;
+    expect(nextTime(today, now)).toBe(time(today)); // today: the time alone
+    expect(nextTime(tue, now)).toBe(`Tue ${time(tue)}`);
+    expect(nextTime(later, now)).toMatch(new RegExp(`15.* ${time(later)}$`));
+  });
+});

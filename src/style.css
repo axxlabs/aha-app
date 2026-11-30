@@ -402,3 +402,5 @@ code.fp { font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; letter-
 .security .member { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .security .member small { color: var(--muted); margin-left: 6px; }
 .security .member .btn { font-size: 12px; padding: 2px 8px; }
+/* The Security button stands out in the theme's own colour (2026-11-30) */
+.icon-btn.shield-btn { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }

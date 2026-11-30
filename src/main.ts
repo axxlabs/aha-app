@@ -232,7 +232,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
   const live = statsPanel(); // between "home · online" and the buttons (SPEC §7.4 "Live diagnostics")
   const menu = h("button", { class: "icon-btn", type: "button", "aria-label": "Settings", title: "Settings" }, icon(ICONS.gear));
   const memoryBtn = h("button", { class: "icon-btn", type: "button", "aria-label": "Memory", title: "Memory" }, icon(ICONS.memory));
-  const securityBtn = h("button", { class: "icon-btn", type: "button", "aria-label": "Security", title: "Security" }, icon(ICONS.shield));
+  const securityBtn = h("button", { class: "icon-btn shield-btn", type: "button", "aria-label": "Security", title: "Security" }, icon(ICONS.shield));
   const banner = h("div", { class: "banner", hidden: "" });
   const col = h("div", { class: "col" });
   // A link in a reply, in the installed app with "In my browser" chosen: hand it to the phone's browser (links.ts).

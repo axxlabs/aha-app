@@ -3,7 +3,8 @@
 // Security (SPEC §5.7): where sha's cards went (a site, a person, Google search, Drive…), one narrow row each, with
 // how often it asked and the trust the person chose: a site Always ask / Read / Read & write, a person Always ask /
 // Message & mail, anything else Always ask / Allow. The most trusted first, then the most asked. The person's own
-// choice, so no card.
+// choice, so no card. A person on two channels (a WhatsApp chat, an address) is linked by the person, "Same person
+// as…", and split again with Unlink.
 import type { Client } from "./client";
 import { ICONS, h, icon, openSheet } from "./dom";
 
@@ -15,6 +16,8 @@ export interface Place {
   last: number; // epoch seconds
   level: string;
   levels: string[]; // the choices, lowest first
+  person: boolean; // a chat or an address: can be linked to another as the same person
+  members: { dest: string; name: string; how: string }[]; // a linked person's chats and addresses ([] when one)
 }
 
 export interface SecurityUi {
@@ -45,6 +48,10 @@ export function places(raw: unknown): Place[] {
         last: typeof e.last === "number" ? e.last : 0,
         level: typeof e.level === "string" && levels.includes(e.level) ? e.level : "ask",
         levels,
+        person: e.person === true,
+        members: Array.isArray(e.members)
+          ? e.members.filter((m: unknown): m is { dest: string; name: string; how: string } => !!m && typeof (m as { dest?: unknown }).dest === "string" && typeof (m as { name?: unknown }).name === "string").map((m: { dest: string; name: string; how?: unknown }) => ({ dest: m.dest, name: m.name, how: typeof m.how === "string" ? m.how : "" }))
+          : [],
       };
     });
 }
@@ -81,13 +88,38 @@ export function openSecurity(client: Client, onClose: () => void): SecurityUi {
                 }
                 // The computer sends the list again, sorted with the new choice.
               };
-              return h(
+              const row = h(
                 "div",
                 { class: "place" },
                 h("span", { class: "who", title: p.dest }, p.name, p.how && p.how !== "site" ? h("small", {}, p.how) : ""),
                 h("small", { class: "asked" }, `asked ${p.count}×`),
                 pick,
               );
+              if (!p.person) return row;
+              // A person: "Same person as…" links this row to another; each linked chat or address can be split off.
+              const more = h("button", { class: "link-btn", type: "button", "aria-label": `Link ${p.name}`, title: "Same person as…", "aria-expanded": "false" }, "⋯");
+              row.append(more);
+              const panel = h("div", { class: "place-links", hidden: "" });
+              const send = async (msg: Record<string, unknown>) => {
+                if (!(await client.send(msg))) panel.append(h("p", { class: "fine" }, "Your computer is offline."));
+              };
+              const others = items.filter((o) => o.person && o.dest !== p.dest);
+              if (others.length) {
+                const same = h("select", { "aria-label": `${p.name} is the same person as` }, h("option", { value: "" }, "Same person as…")) as HTMLSelectElement;
+                for (const o of others) same.append(h("option", { value: o.dest }, o.how && o.how !== "site" ? `${o.name} · ${o.how}` : o.name));
+                same.onchange = () => same.value && void send({ t: "security_link", dest: p.dest, to: same.value });
+                panel.append(same);
+              }
+              for (const m of p.members) {
+                const split = h("button", { class: "btn", type: "button" }, "Unlink");
+                split.onclick = () => void send({ t: "security_link", dest: m.dest, to: "" });
+                panel.append(h("div", { class: "member" }, h("span", {}, m.name, m.how ? h("small", {}, m.how) : ""), split));
+              }
+              more.onclick = () => {
+                panel.hidden = !panel.hidden;
+                more.setAttribute("aria-expanded", String(!panel.hidden));
+              };
+              return h("div", {}, row, panel);
             })
           : [h("p", { class: "fine" }, "Nothing yet. Each time sha asks you before doing something, it shows here.")]),
       );

@@ -395,3 +395,9 @@ code.fp { font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; letter-
 .security .place .asked { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .security .place select { flex: none; font: inherit; font-size: 13px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--muted); }
 .security .place select.on { color: var(--ink); border-color: var(--accent, currentColor); }
+.security .link-btn { flex: none; border: 0; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; padding: 2px 4px; cursor: pointer; }
+.security .place-links { display: flex; flex-direction: column; gap: 4px; padding: 4px 0 8px 12px; font-size: 13px; }
+.security .place-links select { font: inherit; padding: 2px 4px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); align-self: flex-start; }
+.security .member { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.security .member small { color: var(--muted); margin-left: 6px; }
+.security .member .btn { font-size: 12px; padding: 2px 8px; }

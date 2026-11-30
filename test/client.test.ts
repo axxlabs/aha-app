@@ -34,13 +34,13 @@ describe("Security (SPEC §5.7)", () => {
   it("keeps only well-formed places, in the computer's order", () => {
     const raw = [
       { dest: "site:waitrose.com", name: "waitrose.com", how: "site", count: 9, last: 1, level: "write", levels: ["ask", "read", "write"] },
-      { dest: "chat:whatsapp.com:Natalia", name: "Natalia", how: "whatsapp.com", count: 3, level: "bogus", levels: ["ask", "message"] },
+      { dest: "chat:whatsapp.com:Natalia", name: "Natalia", how: "whatsapp.com, email", count: 3, level: "bogus", levels: ["ask", "message"], person: true, members: [{ dest: "chat:whatsapp.com:Natalia", name: "Natalia", how: "whatsapp.com" }, { dest: "email:n@x.com", name: "n@x.com", how: "email" }, { dest: 5 }] },
       { dest: 5, name: "x", count: 1, levels: [] },
       null,
     ];
     expect(places(raw)).toEqual([
-      { dest: "site:waitrose.com", name: "waitrose.com", how: "site", count: 9, last: 1, level: "write", levels: ["ask", "read", "write"] },
-      { dest: "chat:whatsapp.com:Natalia", name: "Natalia", how: "whatsapp.com", count: 3, last: 0, level: "ask", levels: ["ask", "message"] },
+      { dest: "site:waitrose.com", name: "waitrose.com", how: "site", count: 9, last: 1, level: "write", levels: ["ask", "read", "write"], person: false, members: [] },
+      { dest: "chat:whatsapp.com:Natalia", name: "Natalia", how: "whatsapp.com, email", count: 3, last: 0, level: "ask", levels: ["ask", "message"], person: true, members: [{ dest: "chat:whatsapp.com:Natalia", name: "Natalia", how: "whatsapp.com" }, { dest: "email:n@x.com", name: "n@x.com", how: "email" }] },
     ]);
     expect(places(undefined)).toEqual([]);
   });

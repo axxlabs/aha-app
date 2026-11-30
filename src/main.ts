@@ -189,26 +189,13 @@ function defaultName(): string {
 
 // ---- the chat
 
-/** Back (an accidental swipe on Android) would leave the app for whatever page came before it, often a blank one:
- * an entry of our own sits on top, and Back reloads the app instead. Chrome skips entries a page adds before the
- * user touches it, so it's added on the first tap or key. */
-function holdBack(): void {
-  const hold = () => {
-    if (!(history.state as { sha?: number } | null)?.sha) history.pushState({ sha: 1 }, "");
-  };
-  window.addEventListener("pointerdown", hold, { once: true });
-  window.addEventListener("keydown", hold, { once: true });
-  window.addEventListener("popstate", () => location.reload());
+async function chat(store: Store, identity: Identity): Promise<void> {
+  const state = await store.get<RatchetState>("ratchet");
+  if (!state) return welcomeScreen(store);
   // Restored from the back-forward cache (Back, then Forward): its connection is gone, so start fresh.
   window.addEventListener("pageshow", (e) => {
     if (e.persisted) location.reload();
   });
-}
-
-async function chat(store: Store, identity: Identity): Promise<void> {
-  const state = await store.get<RatchetState>("ratchet");
-  if (!state) return welcomeScreen(store);
-  holdBack();
   const ratchet = Ratchet.fromJSON(state);
   const settings: Settings = { ...DEFAULT_SETTINGS, ...((await store.get<Settings>("settings")) ?? {}) };
   // What's typed and not sent, per topic (0: a new topic), kept on this device, encrypted like the rest (2026-11-29).
@@ -914,6 +901,45 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     closePanes();
     memoryUi = openMemory(client, () => (memoryUi = null));
   };
+
+  // Back (Android's edge swipe, the browser's button) does what Escape does on a desktop, one thing at a time: a
+  // question is cancelled, Settings or Memory closes, the open topic collapses. With everything collapsed it leaves
+  // the app, as Back does anywhere (2026-11-30). So a history entry of our own sits on top only while something is
+  // open, added after a tap or key (Chrome skips entries a page adds without one) and taken off once all is closed.
+  const anyOpen = () => view.opened() !== null || !!settingsUi || !!memoryUi || !!document.querySelector("dialog[open]");
+  let held = !!(history.state as { sha?: number } | null)?.sha; // a reload on our entry: it's still there
+  let unholding = false; // our history.back() is on its way: its popstate isn't the person's Back
+  const holdBack = () => {
+    if (unholding) return;
+    const open = anyOpen();
+    if (open && !held) {
+      history.pushState({ sha: 1 }, "");
+      held = true;
+    } else if (!open && held) {
+      held = false;
+      unholding = true;
+      history.back();
+    }
+  };
+  const holdSoon = () => setTimeout(holdBack, 0);
+  document.addEventListener("click", holdSoon, true);
+  document.addEventListener("keydown", holdSoon, true);
+  window.addEventListener("popstate", () => {
+    if (unholding) {
+      unholding = false;
+      holdBack(); // opened again meanwhile
+      return;
+    }
+    held = false;
+    const dialog = document.querySelector<HTMLDialogElement>("dialog.ask[open]");
+    const other = document.querySelector<HTMLDialogElement>("dialog[open]:not(.sheet)");
+    if (dialog) dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
+    else if (settingsUi || memoryUi) closePanes();
+    else if (other) {
+      if (other.dispatchEvent(new Event("cancel", { cancelable: true }))) other.close();
+    } else if (view.opened() !== null) view.open(null);
+    holdBack(); // more left open: Back again closes the next
+  });
   // Looked at again: drawn again (a day may have turned, so "Today" and "Yesterday" move); where it was scrolled
   // stays (2026-11-29: switching desktops and back to the browser jumped the chat to its end).
   document.addEventListener("visibilitychange", () => {

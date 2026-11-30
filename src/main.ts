@@ -829,8 +829,10 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     }
   });
   input.addEventListener("keydown", (e) => {
-    // Enter is a new line (SPEC §7.4); the send button or Ctrl/Cmd+Enter sends.
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.isComposing) {
+    // Enter is a new line (SPEC §7.4); the send button or Ctrl/Cmd+Enter sends. With "Enter sends" on, Enter sends
+    // and Shift+Enter is the new line.
+    const sends = e.ctrlKey || e.metaKey || (client.settings.enterSends && !e.shiftKey);
+    if (e.key === "Enter" && sends && !e.isComposing) {
       e.preventDefault();
       form.requestSubmit();
     }

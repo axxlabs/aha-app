@@ -144,6 +144,16 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
     };
     linkModes.append(b);
   }
+  const enterSends = h("div", { class: "segmented", role: "radiogroup", "aria-label": "Enter" });
+  for (const [on, name] of [[false, "New line"], [true, "Sends"]] as const) {
+    const b = h("button", { type: "button", role: "radio", "aria-checked": String(on === !!client.settings.enterSends) }, name);
+    b.onclick = async () => {
+      for (const o of enterSends.children) o.setAttribute("aria-checked", String(o === b));
+      client.settings = { ...client.settings, enterSends: on };
+      await store.put("settings", client.settings);
+    };
+    enterSends.append(b);
+  }
   const unpair = h("button", { class: "btn danger", type: "button" }, "Unpair");
   // Settings → Connections (SPEC §7.4): what sha is connected to for this person; the address only.
   // Settings → Connections (SPEC §7.4): one row per connected account, each with its own Disconnect.
@@ -178,6 +188,16 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
       "div",
       { class: "sheet-in" },
       h("header", {}, h("h2", {}, "Settings"), close),
+      h("section", {}, h("h4", {}, "Appearance"), modes),
+      h("section", {}, h("h4", {}, "Colour"), swatches),
+      h(
+        "section",
+        {},
+        h("h4", {}, "This device"),
+        h("div", { class: "row col-row" }, h("span", {}, "Enter key", h("small", {}, "With Sends, Shift+Enter is a new line. Ctrl/Cmd+Enter always sends.")), enterSends),
+        h("div", { class: "row" }, h("span", {}, "Notifications", h("small", {}, "They only say “New message from sha”.")), notify),
+        h("div", { class: "row col-row" }, h("span", {}, "Open links", h("small", {}, "In the installed app on a phone: over the app, or in your phone's browser.")), linkModes),
+      ),
       h(
         "section",
         {},
@@ -186,9 +206,9 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
         historyNote,
       ),
       h(
-        "section",
-        {},
-        h("h4", {}, "Your browser"),
+        "details",
+        { class: "fold" },
+        h("summary", {}, h("h4", {}, "Your browser")),
         h("p", { class: "fine" }, "sha's browser remembers sites like your own browser does, so you stay signed in. Your passwords are never kept. On trusted sites it acts without asking you first."),
         sites,
         h("div", { class: "row" }, h("span", {}, "Trust a site", h("small", {}, "Acts there without asking.")), h("span", { class: "site-actions" }, trustInput, trustBtn)),
@@ -200,7 +220,6 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
         h("h4", {}, "Connections"),
         connections,
       ),
-      h("section", {}, h("h4", {}, "Your devices"), devices),
       h(
         "section",
         {},
@@ -216,16 +235,7 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
         h("div", { class: "row" }, h("span", {}, "Chat history", h("small", {}, "Deletes every topic and its messages from your computer and all your devices, and stops everything sha was checking on for you. Memories and sign-ins stay.")), clearHistory),
         h("div", { class: "row" }, h("span", {}, "Browser data", h("small", {}, "Everything sha's browser remembers: every site is forgotten, with its sign-in and trust.")), clearBrowser),
       ),
-      h(
-        "section",
-        {},
-        h("h4", {}, "This device"),
-        h("div", { class: "row" }, h("span", {}, "Notifications", h("small", {}, "They only say “New message from sha”.")), notify),
-        h("div", { class: "row col-row" }, h("span", {}, "Open links", h("small", {}, "In the installed app on a phone: over the app, or in your phone's browser.")), linkModes),
-        h("div", { class: "row" }, h("span", {}, "Unpair this device", h("small", {}, "Deletes its keys and cached messages.")), unpair),
-      ),
-      h("section", {}, h("h4", {}, "Appearance"), modes),
-      h("section", {}, h("h4", {}, "Colour"), swatches),
+      h("section", {}, h("h4", {}, "Your devices"), devices, h("div", { class: "row" }, h("span", {}, "Unpair this device", h("small", {}, "Deletes its keys and cached messages.")), unpair)),
       h("section", {}, h("h4", {}, "Help"), h("div", { class: "row" }, h("span", {}, "Report a problem", h("small", {}, "You choose what's shared, and see it before it's sent.")), reportBtn)),
       h(
         "section",

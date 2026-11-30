@@ -213,6 +213,12 @@ dialog.ask p { margin: 0 0 18px; line-height: 1.45; }
 .sheet-in h2 { margin: 0; font-size: 22px; font-weight: 900; }
 .sheet-in section { display: flex; flex-direction: column; gap: 8px; }
 .sheet-in h4 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+/* A section that opens on a tap (Settings → Your browser) */
+.sheet-in details.fold[open] { display: flex; flex-direction: column; gap: 8px; }
+.sheet-in details.fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; }
+.sheet-in details.fold > summary::-webkit-details-marker { display: none; }
+.sheet-in details.fold > summary::after { content: "▸"; color: var(--muted); font-size: 12px; }
+.sheet-in details.fold[open] > summary::after { content: "▾"; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0;
   border-bottom: 1px solid var(--line); font-size: 15px; }
 .row small { color: var(--muted); display: block; }

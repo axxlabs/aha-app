@@ -58,6 +58,7 @@ export interface Settings {
   theme: string; // a colour theme id (themes.ts)
   appearance: "auto" | "light" | "dark";
   links?: "app" | "browser"; // where links in replies open in the installed app (links.ts); default "app"
+  enterSends?: boolean; // Enter sends the message (Shift+Enter: a new line); default off: Enter is a new line
 }
 
 export const DEFAULT_SETTINGS: Settings = { notifications: false, theme: "saffron-hour", appearance: "auto" };

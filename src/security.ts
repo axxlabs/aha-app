@@ -1,43 +1,63 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Axxlabs Limited
-// Security (SPEC §5.7): every kind of card sha has asked, and where it went ("message · Natalia", "browse ·
-// waitrose.com"), the most used first, since those are the ones worth skipping. Ticked Trusted, that card stops
-// asking. The person's own tick, so no card.
+// Security (SPEC §5.7): where sha's cards went (a site, a person, Google search, Drive…), one narrow row each, with
+// how often it asked and the trust the person chose: a site Always ask / Read / Read & write, a person Always ask /
+// Message & mail, anything else Always ask / Allow. The most trusted first, then the most asked. The person's own
+// choice, so no card.
 import type { Client } from "./client";
 import { ICONS, h, icon, openSheet } from "./dom";
-import { formatDate } from "./markdown";
 
-export interface CardUse {
-  key: string;
-  kind: string; // "message", "browse", "type", "email", "search"…
-  to: string; // where it goes: a chat, a site, people; "" for none
+export interface Place {
+  dest: string;
+  name: string; // "waitrose.com", "Natalia", "Google search"
+  how: string; // "site", "whatsapp.com", "email", ""
   count: number;
   last: number; // epoch seconds
-  trusted: boolean;
+  level: string;
+  levels: string[]; // the choices, lowest first
 }
 
 export interface SecurityUi {
   close(): void;
-  show(items: CardUse[]): void;
+  show(items: Place[]): void;
 }
 
+export const LEVEL_NAMES: Record<string, string> = {
+  ask: "Always ask",
+  read: "Read",
+  write: "Read & write",
+  message: "Message & mail",
+  allow: "Allow",
+};
+
 /** The computer's `security` list, keeping only well-formed entries. */
-export function cardUses(raw: unknown): CardUse[] {
+export function places(raw: unknown): Place[] {
   if (!Array.isArray(raw)) return [];
   return raw
-    .filter((e) => !!e && typeof e.key === "string" && typeof e.kind === "string" && typeof e.count === "number")
-    .map((e) => ({ key: e.key, kind: e.kind, to: typeof e.to === "string" ? e.to : "", count: e.count, last: typeof e.last === "number" ? e.last : 0, trusted: e.trusted === true }));
+    .filter((e) => !!e && typeof e.dest === "string" && typeof e.name === "string" && typeof e.count === "number" && Array.isArray(e.levels))
+    .map((e) => {
+      const levels = (e.levels as unknown[]).filter((l): l is string => typeof l === "string");
+      return {
+        dest: e.dest,
+        name: e.name,
+        how: typeof e.how === "string" ? e.how : "",
+        count: e.count,
+        last: typeof e.last === "number" ? e.last : 0,
+        level: typeof e.level === "string" && levels.includes(e.level) ? e.level : "ask",
+        levels,
+      };
+    });
 }
 
 export function openSecurity(client: Client, onClose: () => void): SecurityUi {
   const close = h("button", { class: "icon-btn", type: "button", "aria-label": "Close" }, icon(ICONS.close));
-  const list = h("div", { class: "uses" }, h("p", { class: "fine" }, client.computer ? "Loading…" : "Your computer is offline."));
+  const list = h("div", { class: "places" }, h("p", { class: "fine" }, client.computer ? "Loading…" : "Your computer is offline."));
   const content = h(
     "div",
     { class: "sheet-in security" },
     h("header", {}, h("h2", {}, "Security"), close),
-    h("p", { class: "fine" }, "What sha asked you before doing, and how often. Tick Trusted and it stops asking for that one. The most asked are at the top."),
-    h("section", {}, list),
+    h("p", { class: "fine" }, "Where sha asked you first, and how often. Choose how far it may go there without asking."),
+    list,
   );
   const { shut } = openSheet("Security", content, onClose);
   close.onclick = shut;
@@ -48,22 +68,25 @@ export function openSecurity(client: Client, onClose: () => void): SecurityUi {
     show(items) {
       list.replaceChildren(
         ...(items.length
-          ? items.map((u) => {
-              const tick = h("input", { type: "checkbox", "aria-label": `Trust ${u.kind}${u.to ? ` to ${u.to}` : ""}` }) as HTMLInputElement;
-              tick.checked = u.trusted;
-              tick.onchange = async () => {
-                tick.disabled = true;
-                if (!(await client.send({ t: "security_trust", key: u.key, trusted: tick.checked }))) {
-                  tick.checked = !tick.checked;
-                  tick.disabled = false;
+          ? items.map((p) => {
+              const pick = h("select", { "aria-label": `Trust for ${p.name}` }) as HTMLSelectElement;
+              for (const l of p.levels) pick.append(h("option", { value: l }, LEVEL_NAMES[l] ?? l));
+              pick.value = p.level;
+              if (p.level !== "ask") pick.classList.add("on");
+              pick.onchange = async () => {
+                pick.disabled = true;
+                if (!(await client.send({ t: "security_set", dest: p.dest, level: pick.value }))) {
+                  pick.value = p.level;
+                  pick.disabled = false;
                 }
+                // The computer sends the list again, sorted with the new choice.
               };
-              const when = u.last ? ` · last ${formatDate(new Date(u.last * 1000))}` : "";
               return h(
                 "div",
-                { class: "row use" },
-                h("span", {}, h("b", {}, u.kind), u.to ? `: ${u.to}` : "", h("small", {}, `${u.count} ${u.count === 1 ? "time" : "times"}${when}`)),
-                h("label", { class: "trust" }, tick, "Trusted"),
+                { class: "place" },
+                h("span", { class: "who", title: p.dest }, p.name, p.how && p.how !== "site" ? h("small", {}, p.how) : ""),
+                h("small", { class: "asked" }, `asked ${p.count}×`),
+                pick,
               );
             })
           : [h("p", { class: "fine" }, "Nothing yet. Each time sha asks you before doing something, it shows here.")]),

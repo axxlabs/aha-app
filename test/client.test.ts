@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, HISTORY_CHOICES, browserSites, isItem, cacheDays, gatewayProved, modelChoices, traceEvents, traceTime, parsePairLink, shortFingerprint } from "../src/client";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import * as c from "../src/crypto";
-import { cardUses } from "../src/security";
+import { places } from "../src/security";
 
 const b64url = (b: Uint8Array) => c.b64e(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
@@ -31,18 +31,18 @@ describe("Settings → Your browser (SPEC §3.4, §7.4)", () => {
 });
 
 describe("Security (SPEC §5.7)", () => {
-  it("keeps only well-formed card uses, in the computer's order", () => {
+  it("keeps only well-formed places, in the computer's order", () => {
     const raw = [
-      { key: "message:whatsapp.com:Natalia", kind: "message", to: "Natalia · whatsapp.com", count: 9, last: 1, trusted: true },
-      { key: "open:waitrose.com", kind: "browse", to: "waitrose.com", count: 3, trusted: "yes" },
-      { key: 5, kind: "x", count: 1 },
+      { dest: "site:waitrose.com", name: "waitrose.com", how: "site", count: 9, last: 1, level: "write", levels: ["ask", "read", "write"] },
+      { dest: "chat:whatsapp.com:Natalia", name: "Natalia", how: "whatsapp.com", count: 3, level: "bogus", levels: ["ask", "message"] },
+      { dest: 5, name: "x", count: 1, levels: [] },
       null,
     ];
-    expect(cardUses(raw)).toEqual([
-      { key: "message:whatsapp.com:Natalia", kind: "message", to: "Natalia · whatsapp.com", count: 9, last: 1, trusted: true },
-      { key: "open:waitrose.com", kind: "browse", to: "waitrose.com", count: 3, last: 0, trusted: false },
+    expect(places(raw)).toEqual([
+      { dest: "site:waitrose.com", name: "waitrose.com", how: "site", count: 9, last: 1, level: "write", levels: ["ask", "read", "write"] },
+      { dest: "chat:whatsapp.com:Natalia", name: "Natalia", how: "whatsapp.com", count: 3, last: 0, level: "ask", levels: ["ask", "message"] },
     ]);
-    expect(cardUses(undefined)).toEqual([]);
+    expect(places(undefined)).toEqual([]);
   });
 });
 

@@ -7,7 +7,7 @@
 import * as c from "./crypto";
 import type { TopicMeta } from "./fold";
 import type { Item, Photo, Store } from "./store";
-import { type CardUse, cardUses } from "./security";
+import { type Place, places } from "./security";
 
 // SPEC §10.2: "hot-staging" for now, named by the build's commit; an incremental release number once releases start.
 export const APP_VERSION = "hot-staging";
@@ -296,7 +296,7 @@ export interface Events {
   historyStart(start: number): void; // items before `start` were deleted on the computer
   historySettings(days: number | null): void;
   memories(items: { id: string; text: string }[], topics: { id: string; title: string; text: string; ts: number }[]): void;
-  security?(items: CardUse[]): void; // Security: each kind of card and where it went, the most used first (SPEC §5.7)
+  security?(items: Place[]): void; // Security: where cards went, the most trusted then most asked first (SPEC §5.7)
   topics(list: TopicMeta[]): void; // every topic's title and state, with each sync (SPEC §4.1)
   waiting?(list: Behind[]): void; // the topics whose message waits for another topic's run (SPEC §4.1)
   devices(items: { id: string; name: string; created: number; last_seen: number; this: boolean }[]): void;
@@ -483,7 +483,7 @@ export class Client {
         this.on.memories(msg.items ?? [], Array.isArray(msg.topics) ? msg.topics : []);
         break;
       case "security":
-        this.on.security?.(cardUses(msg.items));
+        this.on.security?.(places(msg.items));
         break;
       case "devices":
         this.on.devices(msg.items ?? []);

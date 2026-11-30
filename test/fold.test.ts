@@ -23,6 +23,16 @@ describe("topics (SPEC §4.1)", () => {
     expect(unseen(new Map([[1, 2]]))).toEqual({ 1: [], 2: [], 3: [7] }); // seen here or on another device
   });
 
+  it("keeps the furthest seen mark: a topic item's older mark doesn't bring old news back after a reload", () => {
+    n = 0;
+    const items = [me(1, T), meta(1, { seen: 0 }), aha(1, T + 1), aha(1, T + 2)];
+    const synced = new Map([[1, { topic: 1, title: "", state: "", seen: 4 }]]); // read since, as the computer keeps it
+    expect(topicsOf(items, synced, new Set())[0].unseen).toEqual([]);
+    const later = [...items, meta(1, { seen: 3, title: "Parcel" }), aha(1, T + 3)];
+    const [t] = topicsOf(later, synced, new Set());
+    expect([t.title, t.unseen]).toEqual(["Parcel", [6]]);
+  });
+
   it("orders topics by their last message, titled by the computer or by the first words", () => {
     n = 0;
     const items = [me(1, T, "where is my evri parcel"), aha(1, T + min), me(2, T + 10 * min, "weather in Lisbon?"), aha(2, T + 11 * min), meta(2, { title: "Lisbon weather" })];

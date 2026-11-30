@@ -58,11 +58,15 @@ function firstWords(items: Item[]): string {
   return words.length > 7 ? `${words.slice(0, 7).join(" ").replace(/[,.;:!?]+$/, "")}…` : words.join(" ");
 }
 
-/** What's known of each topic, from its `topic` items (the latest wins) over the sync's list. */
+/** What's known of each topic, from its `topic` items (the latest wins) over the sync's list. Except `seen`: it
+ * only moves on, and a `topic` item carries the mark as it was when it was sent (the computer sends none when a
+ * mark moves), so the furthest of all wins; else every reload brought old news back as dots (2026-11-30). */
 export function metaOf(all: Item[], synced: Map<number, TopicMeta>): Map<number, TopicMeta> {
   const out = new Map(synced);
   for (const it of [...all].sort((a, b) => a.seq - b.seq)) {
-    if (it.t === "topic" && typeof it.topic === "number") out.set(it.topic, it as unknown as TopicMeta);
+    if (it.t !== "topic" || typeof it.topic !== "number") continue;
+    const seen = Math.max(Number(out.get(it.topic)?.seen ?? 0), Number(it.seen ?? 0));
+    out.set(it.topic, { ...(it as unknown as TopicMeta), seen });
   }
   return out;
 }

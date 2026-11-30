@@ -28,6 +28,7 @@ export interface ViewDeps {
   see?(topic: number, seq: number): void; // the person saw topic up to seq here: tell the computer (SPEC §4.1 "Seen")
   news?(any: boolean): void; // whether any topic has something the person hasn't seen (the tab's icon)
   looking?(): boolean; // the person is looking at the app (tests: always)
+  reply?(topic: number, text: string): void; // a quick reply tapped: sent as the person's message (SPEC §7.4)
 }
 
 export function chatView(d: ViewDeps) {
@@ -40,6 +41,7 @@ export function chatView(d: ViewDeps) {
   const heads = new Map<string, HTMLElement>();
   const removers = new Map<number, HTMLElement>(); // each open topic's Delete topic button
   const answered = new Set<number>(); // cards already shown as answered
+  const replyRows = new Map<number, HTMLElement>(); // quick replies, by the message's seq
   const synced = new Map<number, TopicMeta>(); // the sync's list of topics (SPEC §6.5)
   const frame = d.frame ?? ((fn: () => void) => requestAnimationFrame(fn));
   let open: number | null = null;
@@ -334,14 +336,41 @@ export function chatView(d: ViewDeps) {
         d.resolve(it, state, node);
       }
     }
-    for (const p of pending.values()) if (p.topic === t.n) want.push(p.el);
+    const sent = [...pending.values()].filter((p) => p.topic === t.n);
     const working = d.busy() && d.busyTopic() === t.n;
+    const quick = sent.length || working || t.needsInput ? null : repliesFor(t);
+    if (quick) want.push(quick);
+    want.push(...sent.map((p) => p.el));
     if (working) want.push(d.working);
     const behind = working ? null : behindWords(t);
     if (behind) want.push(behindLine(t.n, behind.line));
     want.push(d.composer);
     place(el, want);
     return el;
+  }
+
+  /** Quick replies (SPEC §7.4): buttons under sha's message while it's the topic's latest word, nothing sent or
+   * running since; a tap sends that text in the topic, as if typed. */
+  function repliesFor(t: Topic): HTMLElement | null {
+    const last = [...t.items].reverse().find((it) => it.t === "msg" || it.t === "approval");
+    const replies = last?.t === "msg" && last.role === "aha" && Array.isArray(last.replies) ? last.replies : [];
+    const texts = replies.filter((r): r is string => typeof r === "string" && r.trim() !== "");
+    if (!last || !texts.length || !d.reply) return null;
+    let row = replyRows.get(last.seq);
+    if (!row) {
+      row = document.createElement("div");
+      row.className = "quick-replies";
+      for (const text of texts) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "quick-reply";
+        b.textContent = text;
+        b.onclick = () => d.reply?.(t.n, text);
+        row.append(b);
+      }
+      replyRows.set(last.seq, row);
+    }
+    return row;
   }
 
   function remover(n: number): HTMLElement {

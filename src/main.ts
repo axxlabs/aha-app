@@ -377,6 +377,12 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     see(n, seq) {
       void client.send({ t: "seen", topic: n, seq });
     },
+    async reply(n, text) {
+      lastSend = Date.now();
+      setTimeout(showStop, STOP_GRACE + 50);
+      const cid = await client.say(text, undefined, n);
+      showPending(cid, text, client.computer, undefined, n);
+    },
     news(any) {
       tabDot(any);
     },

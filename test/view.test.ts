@@ -22,6 +22,7 @@ function setup(busyTopic = 0, waking = 0, behind: Record<number, number> = {}) {
   const collapseAll = document.createElement("button");
   collapseAll.className = "collapse-all";
   const opened: (number | null)[] = [];
+  const replied: [number, string][] = [];
   let made = 0;
   const view = chatView({
     col,
@@ -47,6 +48,7 @@ function setup(busyTopic = 0, waking = 0, behind: Record<number, number> = {}) {
     waking: () => waking,
     behind: (x) => behind[x] ?? 0,
     opened: (x) => opened.push(x),
+    reply: (x, text) => replied.push([x, text]),
     frame: (fn) => fn(), // draw at once
   });
   /** What the chat shows: ▸title for a collapsed topic, ▾title for the open one, then its messages. */
@@ -54,10 +56,24 @@ function setup(busyTopic = 0, waking = 0, behind: Record<number, number> = {}) {
     [...col.querySelectorAll(".fold, .me, .aha, .card, .strip, .composer-in")].map((el) =>
       el.classList.contains("fold") ? `${el.classList.contains("open") ? "▾" : "▸"}${el.querySelector(".title")?.textContent}` : el.classList.contains("composer-in") ? "[composer]" : (el.textContent ?? ""),
     );
-  return { col, scroller, view, shown, footer, composer, collapseAll, opened, made: () => made };
+  return { col, scroller, view, shown, footer, composer, collapseAll, opened, replied, made: () => made };
 }
 
 describe("the chat view (SPEC §4.1, §7.4)", () => {
+  it("shows quick replies under sha's latest message; a tap sends one; anything said after takes them away", () => {
+    const { view, col, replied } = setup();
+    const quick = () => [...col.querySelectorAll(".quick-reply")].map((b) => b.textContent);
+    view.add([me(1, T, "a table?"), { ...aha(1, T + 5, "Which one?"), replies: ["Book 8pm", "Other times"] } as Item]);
+    view.topics([{ topic: 1, title: "Table", state: "" }]);
+    expect(quick()).toEqual([]); // collapsed: none
+    view.open(1);
+    expect(quick()).toEqual(["Book 8pm", "Other times"]);
+    (col.querySelector(".quick-reply") as HTMLButtonElement).click();
+    expect(replied).toEqual([[1, "Book 8pm"]]);
+    view.add([me(1, T + 9, "Book 8pm")]);
+    expect(quick()).toEqual([]);
+  });
+
   it("starts with every topic collapsed, even the one going on (a refresh doesn't open one)", () => {
     const { view, shown, footer, composer } = setup();
     view.add([me(1, T, "order rice"), aha(1, T + 5, "ordered")]);

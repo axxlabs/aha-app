@@ -49,19 +49,32 @@ export function chatView(d: ViewDeps) {
   let collapsed: { n: number; top: number } | null = null; // a topic just collapsed: its line stays where it was
   const seenHere = new Map<number, number>(); // marks seen on this device or told by another, not in the meta yet
   const looking = d.looking ?? (() => document.visibilityState === "visible" && document.hasFocus());
-  // ↓ new: floating at the bottom of the screen while the open topic has something the person hasn't seen; it goes
-  // to the topic's end (SPEC §4.1 "Seen", 2026-11-30). Another topic's news never shows it.
+  // ↓: floating at the bottom of the chat while its end (the open topic's, else the chat's) is below the screen, and
+  // goes there; it turns into ↓ new while the open topic has something the person hasn't seen (SPEC §4.1 "Seen",
+  // 2026-11-30). Another topic's news never turns it.
   const newBelow = document.createElement("button");
   newBelow.type = "button";
   newBelow.className = "new-below";
-  newBelow.textContent = "↓ new";
-  newBelow.title = "Go to the end of this topic";
   newBelow.hidden = true;
-  newBelow.onclick = () => {
+  /** How far the end is below the screen, in pixels: the open topic's (its box ends with its message box), else the
+   * chat's. */
+  const toEnd = () => {
     const box = open === null ? undefined : boxes.get(open);
-    if (!box?.isConnected) return;
-    d.scroller.scrollTop += box.getBoundingClientRect().bottom - d.scroller.getBoundingClientRect().bottom + 8;
+    if (box?.isConnected) return box.getBoundingClientRect().bottom - d.scroller.getBoundingClientRect().bottom;
+    return d.scroller.scrollHeight - d.scroller.scrollTop - d.scroller.clientHeight;
   };
+  newBelow.onclick = () => {
+    d.scroller.scrollTop += toEnd() + 8;
+  };
+  function showEnd(): void {
+    const fresh = open !== null && unseenEls().length > 0;
+    newBelow.hidden = !fresh && toEnd() < 80;
+    if (newBelow.hidden) return;
+    newBelow.textContent = fresh ? "↓ new" : "↓";
+    newBelow.title = open === null ? "Go to the end" : "Go to the end of this topic";
+    // Just above the chat's bottom edge: over the message box at the bottom, never on it.
+    newBelow.style.bottom = `${Math.max(0, window.innerHeight - d.scroller.getBoundingClientRect().bottom) + 14}px`;
+  }
   document.body.append(newBelow);
 
   const atBottom = () => d.scroller.scrollHeight - d.scroller.scrollTop - d.scroller.clientHeight < 80;
@@ -105,14 +118,11 @@ export function chatView(d: ViewDeps) {
   }
 
   /** What's on screen in the open topic while the person looks is seen: the mark moves on, here and on the
-   * computer, and ↓ new shows while something in it is unseen. */
+   * computer, and the ↓ button says new while something in it is unseen. */
   let seenTimer: ReturnType<typeof setTimeout> | null = null;
   function checkSeen(): void {
     seenTimer = null;
-    if (open === null) {
-      newBelow.hidden = true;
-      return;
-    }
+    if (open === null) return showEnd();
     const view = d.scroller.getBoundingClientRect();
     if (looking()) {
       let upTo = 0;
@@ -126,12 +136,13 @@ export function chatView(d: ViewDeps) {
         invalidate();
       }
     }
-    newBelow.hidden = unseenEls().length === 0;
+    showEnd();
   }
   function seeSoon(): void {
     if (seenTimer === null) seenTimer = setTimeout(checkSeen, 300);
   }
   d.scroller.addEventListener("scroll", seeSoon, { passive: true });
+  window.addEventListener("resize", seeSoon); // the keyboard opening or closing moves the chat's bottom edge
 
   function elementFor(it: Item): HTMLElement | null {
     let el = els.get(it.seq);

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Axxlabs Limited
 // Security (SPEC §5.7): where sha's cards went (a site, a person, Google search, Drive…), one narrow row each, with
 // how often it asked and the trust the person chose: a site Always ask / Read / Read & write, a person Always ask /
-// Message & mail, anything else Always ask / Allow. The most trusted first, then the most asked. The person's own
+// Write (messages and email), anything else Always ask / Allow. The most trusted first, then the most asked. The person's own
 // choice, so no card. A person on two channels (a WhatsApp chat, an address) is linked by the person, "Same person
 // as…", and split again with Unlink.
 import type { Client } from "./client";
@@ -29,7 +29,7 @@ export const LEVEL_NAMES: Record<string, string> = {
   ask: "Always ask",
   read: "Read",
   write: "Read & write",
-  message: "Message & mail",
+  message: "Write",
   allow: "Allow",
 };
 

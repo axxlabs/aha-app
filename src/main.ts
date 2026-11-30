@@ -189,9 +189,26 @@ function defaultName(): string {
 
 // ---- the chat
 
+/** Back (an accidental swipe on Android) would leave the app for whatever page came before it, often a blank one:
+ * an entry of our own sits on top, and Back reloads the app instead. Chrome skips entries a page adds before the
+ * user touches it, so it's added on the first tap or key. */
+function holdBack(): void {
+  const hold = () => {
+    if (!(history.state as { sha?: number } | null)?.sha) history.pushState({ sha: 1 }, "");
+  };
+  window.addEventListener("pointerdown", hold, { once: true });
+  window.addEventListener("keydown", hold, { once: true });
+  window.addEventListener("popstate", () => location.reload());
+  // Restored from the back-forward cache (Back, then Forward): its connection is gone, so start fresh.
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) location.reload();
+  });
+}
+
 async function chat(store: Store, identity: Identity): Promise<void> {
   const state = await store.get<RatchetState>("ratchet");
   if (!state) return welcomeScreen(store);
+  holdBack();
   const ratchet = Ratchet.fromJSON(state);
   const settings: Settings = { ...DEFAULT_SETTINGS, ...((await store.get<Settings>("settings")) ?? {}) };
   // What's typed and not sent, per topic (0: a new topic), kept on this device, encrypted like the rest (2026-11-29).

@@ -312,7 +312,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     key("Alt ↑ ↓", "previous / next topic"),
     key("Alt N", "new topic"),
     key("/", "type a message"),
-    key("Ctrl F", "filter topics"),
+    key("Ctrl F  Alt F", "filter topics"),
     key("Ctrl Enter", "send"),
     key("Esc", "close Settings, then the topic"),
   );
@@ -787,10 +787,12 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     const id = searchId;
     searchTimer = window.setTimeout(() => void client.send({ t: "search", q, id }), 250);
   });
-  // Ctrl/Cmd+F goes to the filter, not the browser's find: that only finds what's drawn, and the filter searches
+  // Ctrl/Cmd+F or Alt+F goes to the filter, not the browser's find: that only finds what's drawn, and the filter searches
   // everything (2026-11-30).
   document.addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "f") {
+    const ctrlF = (e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "f";
+    const altF = e.altKey && !e.ctrlKey && !e.metaKey && e.code === "KeyF"; // as Alt N and Alt ↑ ↓; e.code: Alt+F types ƒ on a Mac
+    if ((ctrlF || altF) && !e.shiftKey) {
       e.preventDefault();
       filterBox.focus();
       filterBox.select();

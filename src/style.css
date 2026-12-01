@@ -157,7 +157,7 @@ a { color: inherit; text-underline-offset: 3px; }
 /* A topic with something new the person hasn't seen: one dot, no count. */
 .fold .new-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 /* The keys, in the empty margin of a wide window: greyed, never in the way; no room, no hint. */
-.keys-hint { position: fixed; left: 24px; bottom: 24px; width: 190px; display: none; flex-direction: column; gap: 4px;
+.keys-hint { position: fixed; left: 24px; bottom: calc(var(--composer-h, 64px) + 16px); width: 190px; display: none; flex-direction: column; gap: 4px;
   font-size: 11px; line-height: 1.4; color: var(--muted); opacity: .55; pointer-events: none; user-select: none; }
 .keys-hint kbd { font: inherit; font-weight: 700; }
 @media (min-width: 1280px) { .keys-hint:not([hidden]) { display: flex; } body.with-pane .keys-hint { display: none; } }

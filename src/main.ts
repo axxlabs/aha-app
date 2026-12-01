@@ -317,6 +317,9 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     key("Esc", "close Settings, then the topic"),
   );
   keysHint.hidden = !desktop;
+  // Above the message box's line, however tall the box grows (2026-12-01: the line crossed the hint).
+  if (typeof ResizeObserver !== "undefined")
+    new ResizeObserver(() => document.documentElement.style.setProperty("--composer-h", `${footer.offsetHeight}px`)).observe(footer);
   // A newer app is live: one tap loads it (2026-11-29: a window kept running yesterday's code for hours).
   const newVersion = h("div", { class: "new-version", hidden: "", role: "status" }, "A new version of sha is ready. ", h("button", { class: "btn primary", type: "button" }, "Reload"));
   (newVersion.querySelector("button") as HTMLButtonElement).onclick = () => location.reload();

@@ -50,7 +50,9 @@ if [[ -n $number ]]; then
   if [[ -z $running || $running -lt $number ]]; then exit 0; fi  # not yet: the timer tries again
 fi
 commit="$(git rev-parse "$ref^{commit}")"
-short="${commit:0:12}"
+# A release's build is named with its number too: a tag on a commit already built from main is still built as that
+# release (seen 2026-12-01: release-1 was skipped and served as hot-staging).
+short="${commit:0:12}${number:+-r$number}"
 mkdir -p "$SITE/releases"
 current="$(basename "$(readlink "$SITE/current" 2>/dev/null || echo none)")"
 if [[ $short == "$current" && $force != --force ]]; then exit 0; fi

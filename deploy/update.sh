@@ -3,8 +3,8 @@
 # Copyright (C) 2026 Axxlabs Limited
 # Build and publish the app for one channel (SPEC §7.4, §10.2), from the public repo:
 #   update.sh main     [--force]   main → /srv/sha-app-staging (staging.app.sha.axxlabs.ai)
-#   update.sh release  [--force]   the newest release-N tag → /srv/sha-app (app.sha.axxlabs.ai); main until
-#                                  the first tag exists
+#   update.sh release  [--force]   the newest release-N tag → /srv/sha-app (app.sha.axxlabs.ai), once the
+#                                  gateway (SHA_GATEWAY) runs it; main until the first tag exists
 # Run by sha-app-update@<channel>.timer every 30 seconds; does nothing when its ref hasn't moved. `--force`
 # rebuilds the current commit. The build runs in a throwaway container as this user; it only goes live if the
 # tests pass.
@@ -26,6 +26,12 @@ ref="origin/main"
 if [[ $channel == release ]]; then
   tag="$(git tag -l 'release-*' | sort -V | tail -n 1)"
   if [[ -n $tag ]]; then ref="refs/tags/$tag"; number="${tag#release-}"; fi
+fi
+# Deploy order (§10.2): a release's app goes live only once the gateway runs that release or a newer one.
+if [[ -n $number ]]; then
+  gateway="$(curl -fsS --max-time 10 "${SHA_GATEWAY:-https://gateway.sha.axxlabs.ai}/.well-known/sha-gateway.json" || true)"
+  running="$(sed -n 's/.*"version": *"release \([0-9]*\).*/\1/p' <<< "$gateway")"
+  if [[ -z $running || $running -lt $number ]]; then exit 0; fi  # not yet: the timer tries again
 fi
 commit="$(git rev-parse "$ref^{commit}")"
 short="${commit:0:12}"

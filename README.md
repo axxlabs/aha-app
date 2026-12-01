@@ -5,7 +5,7 @@ The **sha** app: one private conversation with **sha, a self-hosted assistant**,
 screen); store versions come later.
 
 **Live at <https://app.sha.axxlabs.ai>**, on a server of its own (separate from the gateway's) that builds
-this repo itself: `deploy/update.sh release` follows the newest `release-N` tag (and `main` until the first
+this repo itself: `deploy/update.sh release` follows the newest `release-N` tag signed by a release key (and `main` until the first
 release), `deploy/update.sh main` follows `main` for <https://staging.app.sha.axxlabs.ai>. Each checks every
 30 seconds, builds a new commit in a throwaway container after the tests pass, and switches to it atomically. The commit and the SHA-256 of every file served
 are at <https://app.sha.axxlabs.ai/release.txt>, so you can check the live app against a build of this source.

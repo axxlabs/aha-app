@@ -8,7 +8,7 @@ import { chatView } from "../src/view";
 const T = new Date(2026, 10, 24, 10, 0).getTime() / 1000;
 let n = 0;
 const me = (topic: number, ts: number, text: string, extra: Record<string, unknown> = {}) => ({ seq: ++n, ts, t: "msg", role: "me", text, topic, ...extra }) as Item;
-const aha = (topic: number, ts: number, text: string) => ({ seq: ++n, ts, t: "msg", role: "aha", text, topic }) as Item;
+const sha = (topic: number, ts: number, text: string) => ({ seq: ++n, ts, t: "msg", role: "sha", text, topic }) as Item;
 
 function setup(busyTopic = 0, waking = 0, behind: Record<number, number> = {}) {
   n = 0;
@@ -53,7 +53,7 @@ function setup(busyTopic = 0, waking = 0, behind: Record<number, number> = {}) {
   });
   /** What the chat shows: ▸title for a collapsed topic, ▾title for the open one, then its messages. */
   const shown = () =>
-    [...col.querySelectorAll(".fold, .me, .aha, .card, .strip, .composer-in")].map((el) =>
+    [...col.querySelectorAll(".fold, .me, .sha, .card, .strip, .composer-in")].map((el) =>
       el.classList.contains("fold") ? `${el.classList.contains("open") ? "▾" : "▸"}${el.querySelector(".title")?.textContent}` : el.classList.contains("composer-in") ? "[composer]" : (el.textContent ?? ""),
     );
   return { col, scroller, view, shown, footer, composer, collapseAll, opened, replied, made: () => made };
@@ -63,7 +63,7 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
   it("shows quick replies under sha's latest message; a tap sends one; anything said after takes them away", () => {
     const { view, col, replied } = setup();
     const quick = () => [...col.querySelectorAll(".quick-reply")].map((b) => b.textContent);
-    view.add([me(1, T, "a table?"), { ...aha(1, T + 5, "Which one?"), replies: ["Book 8pm", "Other times"] } as Item]);
+    view.add([me(1, T, "a table?"), { ...sha(1, T + 5, "Which one?"), replies: ["Book 8pm", "Other times"] } as Item]);
     view.topics([{ topic: 1, title: "Table", state: "" }]);
     expect(quick()).toEqual([]); // collapsed: none
     view.open(1);
@@ -76,7 +76,7 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
 
   it("starts with every topic collapsed, even the one going on (a refresh doesn't open one)", () => {
     const { view, shown, footer, composer } = setup();
-    view.add([me(1, T, "order rice"), aha(1, T + 5, "ordered")]);
+    view.add([me(1, T, "order rice"), sha(1, T + 5, "ordered")]);
     expect(shown()).toEqual(["▸order rice"]);
     expect(view.opened()).toBe(null);
     expect(footer.hidden).toBe(false);
@@ -85,7 +85,7 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
 
   it("an opened topic has the composer inside it; the bar at the bottom hides", () => {
     const { view, shown, footer } = setup();
-    view.add([me(1, T - 3 * 3600, "old one"), aha(1, T - 3 * 3600 + 60, "done"), me(2, T, "order rice"), aha(2, T + 5, "ordered")]);
+    view.add([me(1, T - 3 * 3600, "old one"), sha(1, T - 3 * 3600 + 60, "done"), me(2, T, "order rice"), sha(2, T + 5, "ordered")]);
     view.open(2);
     expect(shown()).toEqual(["▸old one", "▾order rice", "order rice", "ordered", "[composer]"]);
     expect(view.opened()).toBe(2);
@@ -94,7 +94,7 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
 
   it("after a break nothing is open: the composer is at the bottom, for a new topic", () => {
     const { view, shown, footer, composer } = setup();
-    view.add([me(1, T, "order rice"), aha(1, T + 5, "ordered")]);
+    view.add([me(1, T, "order rice"), sha(1, T + 5, "ordered")]);
     expect(shown()).toEqual(["▸order rice"]);
     expect(view.opened()).toBe(null);
     expect(footer.hidden).toBe(false);
@@ -195,7 +195,7 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
     const input = col.querySelector("input") as HTMLInputElement;
     input.value = "typed";
     const count = made();
-    view.add([aha(1, T + 20, "more")]);
+    view.add([sha(1, T + 20, "more")]);
     expect(col.querySelector("input")).toBe(input);
     expect(input.value).toBe("typed");
     expect(made()).toBe(count + 1); // only the new item's element was made
@@ -222,7 +222,7 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
   it("a scheduled topic's strip is at the end, over the message box", () => {
     const { view, shown } = setup();
     const sched = { waiting_for: "Reply", prompt: "x", done_when: "she replies", every: 300, next: T + 900, checks: 0, paused: false };
-    view.add([me(1, T, "message her"), aha(1, T + 5, "sent"), me(1, T + 60, "monitor it"), { seq: ++n, ts: T + 61, t: "approval", id: "s1", kind: "task", topic: 1 } as Item, aha(1, T + 62, "watching")]);
+    view.add([me(1, T, "message her"), sha(1, T + 5, "sent"), me(1, T + 60, "monitor it"), { seq: ++n, ts: T + 61, t: "approval", id: "s1", kind: "task", topic: 1 } as Item, sha(1, T + 62, "watching")]);
     view.topics([{ topic: 1, title: "Natalia", state: "scheduled", schedule: sched }]);
     view.open(1);
     expect(shown()).toEqual(["▾Natalia", "message her", "sent", "monitor it", "s1", "watching", "[strip]", "[composer]"]);
@@ -257,10 +257,10 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
 
   it("remake draws chosen items again (labels after the accounts arrive)", () => {
     const { view, col } = setup();
-    view.add([aha(1, T, "in fe@example.com")]);
+    view.add([sha(1, T, "in fe@example.com")]);
     view.open(1);
     const before = col.querySelector("[data-seq]");
-    view.remake((it) => it.role === "aha");
+    view.remake((it) => it.role === "sha");
     expect(col.querySelector("[data-seq]")).not.toBe(before);
   });
 });
@@ -272,7 +272,7 @@ describe("scrolling (2026-11-29: a message in a collapsed topic pulled the chat 
   });
   /** A layout for jsdom: every row 100px tall, in document order, in a 300px scroller. */
   function layout(col: HTMLElement, scroller: HTMLElement) {
-    const rows = () => [...col.querySelectorAll(".fold, .me, .aha, .card, .strip, .composer-in")] as HTMLElement[];
+    const rows = () => [...col.querySelectorAll(".fold, .me, .sha, .card, .strip, .composer-in")] as HTMLElement[];
     let top = 0;
     Object.defineProperty(scroller, "clientHeight", { value: 300, configurable: true });
     Object.defineProperty(scroller, "scrollHeight", { get: () => rows().length * 100, configurable: true });
@@ -299,7 +299,7 @@ describe("scrolling (2026-11-29: a message in a collapsed topic pulled the chat 
     const rowOf = (text: string) => shown().indexOf(text);
     const before = rowOf("▸topic 4");
     s.at(before * 100); // topic 4's line at the top of the screen, the chat's end out of sight
-    view.add([aha(2, T + 50, "news in topic 2")]); // topic 2's line goes to the end
+    view.add([sha(2, T + 50, "news in topic 2")]); // topic 2's line goes to the end
     view.invalidate();
     expect(rowOf("▸topic 2")).toBeGreaterThan(rowOf("▸topic 8"));
     expect(rowOf("▸topic 4") * 100 - s.top()).toBe(0); // still at the top of the screen
@@ -308,7 +308,7 @@ describe("scrolling (2026-11-29: a message in a collapsed topic pulled the chat 
   it("keeps a topic's line where it was when it collapses (2026-11-29: it jumped to the end)", () => {
     const { col, scroller, view, shown } = setup();
     view.add([1, 2, 3, 4, 5, 6, 7, 8].map((t) => me(t, T + t, `topic ${t}`)));
-    view.add([2, 3, 4].map((k) => aha(3, T + 3 + k / 10, `reply ${k}`)));
+    view.add([2, 3, 4].map((k) => sha(3, T + 3 + k / 10, `reply ${k}`)));
     view.draw();
     const s = layout(col, scroller);
     view.open(3);
@@ -324,7 +324,7 @@ describe("scrolling (2026-11-29: a message in a collapsed topic pulled the chat 
     view.draw();
     const s = layout(col, scroller);
     s.at(scroller.scrollHeight - 300); // at the end
-    view.add([aha(1, T + 50, "news")]);
+    view.add([sha(1, T + 50, "news")]);
     view.invalidate();
     expect(s.top()).toBe(scroller.scrollHeight - 300);
   });
@@ -341,7 +341,7 @@ it("keeps a message not delivered yet in sight under its topic's line when the t
 
 it("puts a dot on a collapsed topic with something new, and takes it off once seen (SPEC §4.1 \"Seen\")", () => {
   const { view, col } = setup();
-  view.add([me(1, T, "one"), aha(1, T + 1, "the answer"), me(2, T + 2, "two")]);
+  view.add([me(1, T, "one"), sha(1, T + 1, "the answer"), me(2, T + 2, "two")]);
   const dots = () => [...col.querySelectorAll(".fold")].map((el) => !!el.querySelector(".new-dot"));
   expect(dots()).toEqual([true, false]);
   view.seen(1, 2); // seen on the phone

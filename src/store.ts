@@ -6,7 +6,7 @@
 // never leaves the browser's key store. The device is a cache, never the record: the computer keeps the
 // transcript.
 
-const DB_NAME = "aha";
+const DB_NAME = "sha";
 const DB_VERSION = 1;
 const enc = new TextEncoder();
 const dec = new TextDecoder();

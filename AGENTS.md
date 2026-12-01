@@ -4,7 +4,7 @@ Design notes: Axxlabs keeps the design specification privately; the rules that m
 tests. For a change in behaviour, say what changes and why before writing code.
 
 Rules:
-- `src/crypto.ts` mirrors aha-local-llm's `aha_local/e2e/crypto.py` (AHA-PQ v1). Never change one without the
+- `src/crypto.ts` mirrors sha-local-llm's `sha_local/e2e/crypto.py` (SHA-PQ v1). Never change one without the
   other; both must keep passing the shared vectors (`test/vectors/`). Primitives come only from @noble; no
   home-made cryptography, no other crypto dependencies.
 - Never log, display or send keys, ratchet state, the pairing secret or decrypted content anywhere but the

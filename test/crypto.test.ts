@@ -39,7 +39,7 @@ function checkVectors(v: any) {
 }
 
 function pairInTs() {
-  // computer side, written with the same primitives (aha-app only ever plays the device for real)
+  // computer side, written with the same primitives (sha-app only ever plays the device for real)
   const [ikcP, ikc] = c.x25519Keypair();
   const [kemcS, kemc] = c.kemKeypair();
   const [ekcP, ekc] = c.x25519Keypair();
@@ -60,8 +60,8 @@ function pairInTs() {
   return { alice, bob, fin, psk, ikc, kemc };
 }
 
-describe("AHA-PQ v1", () => {
-  it("verifies the vectors from aha-local-llm (Python)", () => checkVectors(fromPython));
+describe("SHA-PQ v1", () => {
+  it("verifies the vectors from sha-local-llm (Python)", () => checkVectors(fromPython));
 
   it("pairs and talks both ways, out of order, and refuses replays", () => {
     const { alice, bob } = pairInTs();
@@ -98,11 +98,11 @@ describe("AHA-PQ v1", () => {
     expect(() => c.decryptJson(b2, c.b64e(alice.encrypt(enc.encode("[1]"))))).toThrow(c.CryptoError);
   });
 
-  it("writes vectors for aha-local-llm when WRITE_VECTORS=1", () => {
+  it("writes vectors for sha-local-llm when WRITE_VECTORS=1", () => {
     if (!process.env.WRITE_VECTORS) return;
     const seed = (label: string, n = 32) => {
       let out: Uint8Array = new Uint8Array(0);
-      for (let i = 0; out.length < n; i++) out = c.concat(out, c.sha256(enc.encode(`aha-ts-vector|${label}|${i}`)));
+      for (let i = 0; out.length < n; i++) out = c.concat(out, c.sha256(enc.encode(`sha-ts-vector|${label}|${i}`)));
       return out.slice(0, n);
     };
     const seeds: Record<string, Uint8Array> = {};
@@ -142,7 +142,7 @@ describe("AHA-PQ v1", () => {
     deliver(late);
     const pushKey = seed("push");
     const vectors = {
-      version: "AHA-PQ-v1",
+      version: "SHA-PQ-v1",
       pairing: {
         seeds: Object.fromEntries(Object.entries(seeds).map(([k, v]) => [k, c.b64e(v)])),
         psk: c.b64e(psk),

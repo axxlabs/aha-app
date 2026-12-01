@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Axxlabs Limited
 //
-// Safe Markdown for aha's replies (SPEC §7.4): no raw HTML, no remote images (they would leak that you read
+// Safe Markdown for sha's replies (SPEC §7.4): no raw HTML, no remote images (they would leak that you read
 // the message), links only http(s) and mailto, opened without a referrer.
 
 import MarkdownIt from "markdown-it";

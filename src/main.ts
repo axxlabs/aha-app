@@ -23,7 +23,7 @@ import { type Item, type Photo, Store } from "./store";
 
 const app = document.getElementById("app") as HTMLElement;
 
-/** An image the chat shows: only these types, as the computer sends them (aha_local/items.py IMAGE_TYPES). */
+/** An image the chat shows: only these types, as the computer sends them (sha_local/items.py IMAGE_TYPES). */
 const isImage = (img: { mime?: string; b64?: string } | undefined): img is { mime: string; b64: string } =>
   !!img && /^image\/(png|jpeg|webp)$/.test(img.mime ?? "");
 
@@ -89,7 +89,7 @@ function welcomeScreen(store: Store): void {
   screen(
     mark(),
     h("h1", {}, "sha, a self-hosted assistant"),
-    h("p", {}, "To use sha, pair this device with your own computer: run ", h("code", {}, "aha pair <your name>"), " there and scan the QR code it shows."),
+    h("p", {}, "To use sha, pair this device with your own computer: run ", h("code", {}, "sha pair <your name>"), " there and scan the QR code it shows."),
     standalone() && onIphone()
       ? h("p", {}, "In the Home Screen app, paste the link instead: point the Camera at the QR code, touch and hold the link it shows, choose Copy, and paste it here.")
       : h("p", { class: "fine" }, "Or paste the link the QR code holds:"),
@@ -158,7 +158,7 @@ async function pairingScreen(store: Store): Promise<void> {
           confirmInput,
         )
       : "",
-    h("p", { class: "fine" }, `Through the gateway ${new URL(data.gw).host}. Computer fingerprint ${shortFingerprint(data.fp)} (\`aha status\` shows it). Only pair with a QR code your own computer showed you.`),
+    h("p", { class: "fine" }, `Through the gateway ${new URL(data.gw).host}. Computer fingerprint ${shortFingerprint(data.fp)} (\`sha status\` shows it). Only pair with a QR code your own computer showed you.`),
     h("label", { class: "fine" }, "Name of this device"),
     nameInput,
     button,
@@ -215,7 +215,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
   // One tab at a time uses the ratchet (SPEC §6.3).
   if ("locks" in navigator) {
     const got = await new Promise<boolean>((resolve) => {
-      void navigator.locks.request("aha-session", { ifAvailable: true }, (lock) => {
+      void navigator.locks.request("sha-session", { ifAvailable: true }, (lock) => {
         resolve(!!lock);
         return lock ? new Promise(() => {}) : undefined;
       });
@@ -237,7 +237,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
   const col = h("div", { class: "col" });
   // A link in a reply, in the installed app with "In my browser" chosen: hand it to the phone's browser (links.ts).
   col.addEventListener("click", (e) => {
-    const a = (e.target as Element).closest?.(".aha a[href]") as HTMLAnchorElement | null;
+    const a = (e.target as Element).closest?.(".sha a[href]") as HTMLAnchorElement | null;
     if (!a || client.settings.links !== "browser" || !standalone()) return;
     const url = externalUrl(a.href, platform(navigator.userAgent, navigator.maxTouchPoints));
     if (url === a.href) return;
@@ -419,7 +419,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
   function relabel(list: string[]): void {
     if (list.join() === accounts.join()) return;
     accounts = list;
-    view.remake((it) => it.t === "msg" && it.role === "aha"); // drawn again with the labels
+    view.remake((it) => it.t === "msg" && it.role === "sha"); // drawn again with the labels
   }
 
   function node(it: Item): HTMLElement | null {
@@ -431,7 +431,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     }
     if (it.t === "msg") {
       const text = String(it.text ?? "");
-      const el = h("div", { class: "aha" });
+      const el = h("div", { class: "sha" });
       el.innerHTML = render(text, accounts); // html disabled; labels
       const img = it.image as { mime?: string; b64?: string } | undefined;
       if (isImage(img)) el.append(h("img", { class: "shot", alt: "Screenshot", src: `data:${img.mime};base64,${img.b64}` }));
@@ -442,7 +442,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
         // A request's answer (SPEC §7.4): what it did is already in the chat, where each thing happened; its
         // Details line comes after the answer, closed, one click to open.
         const tail = details ? [details.line(it.seq, run)] : [];
-        return h("div", { class: "aha-turn" }, ...(text.trim() || img ? [el] : []), ...tail);
+        return h("div", { class: "sha-turn" }, ...(text.trim() || img ? [el] : []), ...tail);
       }
       // What a request did shows as its ✓ lines, where it happened (SPEC §7.4 "Action lines").
       return text.trim() || img ? el : null;
@@ -756,7 +756,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
       settingsUi?.onReport(msg);
     },
     error(code) {
-      if (code === "bad_model") settingsUi?.modelNote("That model isn't on your computer. Run `aha models` there to download it.");
+      if (code === "bad_model") settingsUi?.modelNote("That model isn't on your computer. Run `sha models` there to download it.");
       if (code === "bad_site") settingsUi?.browserNote("That isn't a web site's name. Type it like waitrose.com.");
       if (code === "other_tab") screen(mark(), h("h1", {}, "sha is open somewhere else"), h("p", {}, "This device connected again from another tab or window."));
       if (code === "pin") screen(mark(), h("h1", {}, "Gateway key changed"), h("p", { class: "error" }, "The gateway's key no longer matches the one from pairing, so sha won't connect. Pair this device again."));

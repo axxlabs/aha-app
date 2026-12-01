@@ -97,7 +97,7 @@ export function parsePairLink(hash: string): PairData {
   return data;
 }
 
-/** What people compare with `aha status` (SPEC §6.4): 16 base32 characters of the fingerprint, in groups of 4. */
+/** What people compare with `sha status` (SPEC §6.4): 16 base32 characters of the fingerprint, in groups of 4. */
 export function shortFingerprint(fpB64url: string): string {
   const bytes = c.b64urlDecode(fpB64url);
   const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -114,7 +114,7 @@ export function shortFingerprint(fpB64url: string): string {
   return out.match(/.{4}/g)!.join(" ");
 }
 
-const proofContext = "aha-gateway-v1|";
+const proofContext = "sha-gateway-v1|";
 
 /** The gateway proves it holds the pinned key by signing our nonce (SPEC §6.3). */
 export function gatewayProved(pin: string, nonce: string, sig: unknown): boolean {
@@ -124,7 +124,7 @@ export function gatewayProved(pin: string, nonce: string, sig: unknown): boolean
 function certBody(cert: Cert): Uint8Array {
   // Same bytes as certs.cert_body() in Python: sorted keys, compact JSON.
   const fields = { device: cert.device, expires: cert.expires, instance: cert.instance, issued: cert.issued, tag: cert.tag, v: cert.v };
-  return enc.encode("aha-cert-v2|" + JSON.stringify(fields));
+  return enc.encode("sha-cert-v2|" + JSON.stringify(fields));
 }
 
 export function certValid(cert: Cert, pin: string, now = Math.floor(Date.now() / 1000)): boolean {
@@ -167,7 +167,7 @@ export function pair(data: PairData, deviceName = defaultDeviceName()): Promise<
           if (!gatewayProved(data.pin, nonce, f.sig)) return fail("The gateway couldn't prove it holds the key in the pairing link.");
           proved = true;
         } else if (f.t === "notice") {
-          return fail(f.code === "pair_unknown" ? "This pairing link has expired or was already used. Run `aha pair` again." : "Pairing was refused.");
+          return fail(f.code === "pair_unknown" ? "This pairing link has expired or was already used. Run `sha pair` again." : "Pairing was refused.");
         } else if (f.t === "pair" && !proved) {
           return fail("The gateway didn't prove its key before pairing.");
         } else if (f.t === "pair" && f.body?.t === "bundle") {
@@ -381,7 +381,7 @@ export class Client {
         }
         this.vapid = f.vapid || "";
         this.nonce = c.b64e(c.randomBytes(32));
-        const sig = c.sign(c.b64d(this.identity.keys.sigPriv, 32), enc.encode(`aha-device-v1|${f.nonce}|${this.dev}`));
+        const sig = c.sign(c.b64d(this.identity.keys.sigPriv, 32), enc.encode(`sha-device-v1|${f.nonce}|${this.dev}`));
         this.ws?.send(JSON.stringify({ t: "dev_auth", cert: this.identity.cert, sig: c.b64e(sig), nonce: this.nonce }));
         break;
       }

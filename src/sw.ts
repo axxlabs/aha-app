@@ -11,7 +11,7 @@ import { b64d, pushOpen, type SealedPush } from "./crypto";
 import { Store } from "./store";
 
 declare const self: ServiceWorkerGlobalScope;
-const CACHE = "aha-shell-v1";
+const CACHE = "sha-shell-v1";
 const FIXED = "New message from sha";
 
 self.addEventListener("install", () => void self.skipWaiting());
@@ -57,7 +57,7 @@ self.addEventListener("push", (e) => {
         data = null;
       }
       const preview = data ? await previewFrom(data) : null;
-      await self.registration.showNotification("sha", { body: preview ?? FIXED, icon: "/sha-192.png", tag: "aha", renotify: true } as NotificationOptions);
+      await self.registration.showNotification("sha", { body: preview ?? FIXED, icon: "/sha-192.png", tag: "sha", renotify: true } as NotificationOptions);
     })(),
   );
 });

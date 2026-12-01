@@ -7,8 +7,8 @@ services:
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
     ports: ["80:80", "443:443", "443:443/udp"]
-    environment: { AHA_SITES: "${AHA_SITES}" }
-    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, /srv/aha-app:/srv:ro, caddy:/data, caddy-config:/config]
+    environment: { SHA_SITES: "${SHA_SITES}" }
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, /srv/sha-app:/srv:ro, caddy:/data, caddy-config:/config]
 volumes:
   caddy: {}
   caddy-config: {}

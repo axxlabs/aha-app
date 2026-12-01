@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Axxlabs Limited
 //
-// AHA-PQ v1 (SPEC §6.8): hybrid post-quantum pairing and a Double Ratchet with ML-KEM steps.
+// SHA-PQ v1 (SPEC §6.8): hybrid post-quantum pairing and a Double Ratchet with ML-KEM steps.
 // Primitives come from the audited @noble libraries; this file only composes them. It mirrors
-// aha-local-llm's aha_local/e2e/crypto.py, and both are checked with shared test vectors.
+// sha-local-llm's sha_local/e2e/crypto.py, and both are checked with shared test vectors.
 
 import { ed25519, x25519 } from "@noble/curves/ed25519.js";
 import { chacha20poly1305 } from "@noble/ciphers/chacha.js";
@@ -14,11 +14,11 @@ import { ml_kem768 } from "@noble/post-quantum/ml-kem.js";
 
 export const VERSION = 1;
 const enc = new TextEncoder();
-const PROTOCOL = enc.encode("AHA-PQ-v1");
-const INFO_PAIR = enc.encode("AHA-PQ-v1 pair");
-const INFO_RATCHET = enc.encode("AHA-PQ-v1 ratchet");
-const INFO_MSG = enc.encode("AHA-PQ-v1 msg");
-const AD_PUSH = enc.encode("AHA-PQ-v1 push");
+const PROTOCOL = enc.encode("SHA-PQ-v1");
+const INFO_PAIR = enc.encode("SHA-PQ-v1 pair");
+const INFO_RATCHET = enc.encode("SHA-PQ-v1 ratchet");
+const INFO_MSG = enc.encode("SHA-PQ-v1 msg");
+const AD_PUSH = enc.encode("SHA-PQ-v1 push");
 
 export const KEM_PK_LEN = 1184;
 export const KEM_CT_LEN = 1088;
@@ -275,7 +275,7 @@ function decodeHeader(data: Uint8Array): Header {
   return { dh: data.slice(1, 33), pn: view.getUint32(33), n: view.getUint32(37), kemCt: data.slice(41, HEADER_LEN) };
 }
 
-/** JSON state, the same format as Ratchet.to_dict() in aha-local-llm. */
+/** JSON state, the same format as Ratchet.to_dict() in sha-local-llm. */
 export interface RatchetState {
   v: number;
   ad: string;

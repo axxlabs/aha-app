@@ -405,7 +405,7 @@ export function chatView(d: ViewDeps) {
    * running since; a tap sends that text in the topic, as if typed. */
   function repliesFor(t: Topic): HTMLElement | null {
     const last = [...t.items].reverse().find((it) => it.t === "msg" || it.t === "approval");
-    const replies = last?.t === "msg" && last.role === "aha" && Array.isArray(last.replies) ? last.replies : [];
+    const replies = last?.t === "msg" && last.role === "sha" && Array.isArray(last.replies) ? last.replies : [];
     const texts = replies.filter((r): r is string => typeof r === "string" && r.trim() !== "");
     if (!last || !texts.length || !d.reply) return null;
     let row = replyRows.get(last.seq);

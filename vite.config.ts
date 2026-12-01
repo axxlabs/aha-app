@@ -5,7 +5,7 @@ import basicSsl from "@vitejs/plugin-basic-ssl";
 import { defineConfig, type Plugin } from "vitest/config";
 
 function build(): string {
-  if (process.env.AHA_BUILD) return process.env.AHA_BUILD; // set by deploy/update.sh, which builds without .git
+  if (process.env.SHA_BUILD) return process.env.SHA_BUILD; // set by deploy/update.sh, which builds without .git
   try {
     return execSync("git rev-parse --short HEAD").toString().trim();
   } catch {
@@ -30,16 +30,16 @@ const CSP = [
 ].join("; ");
 
 const csp: Plugin = {
-  name: "aha-csp",
+  name: "sha-csp",
   apply: "build",
   transformIndexHtml(html) {
     return html.replace("<head>", `<head>\n<meta http-equiv="Content-Security-Policy" content="${CSP}">`);
   },
 };
 
-// Development on the LAN (AHA_DEV_LAN=1, SPEC §7.6): https with a self-signed certificate, and /v1/device
+// Development on the LAN (SHA_DEV_LAN=1, SPEC §7.6): https with a self-signed certificate, and /v1/device
 // forwarded to the local gateway, which stays on 127.0.0.1.
-const lan = process.env.AHA_DEV_LAN === "1";
+const lan = process.env.SHA_DEV_LAN === "1";
 
 export default defineConfig({
   plugins: [csp, ...(lan ? [basicSsl()] : [])],

@@ -241,11 +241,11 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
         h(
           "div",
           { class: "row" },
-          h("span", {}, client.identity.home, h("small", {}, client.identity.fp ? "Fingerprint: compare with `aha status` on your computer." : "Pair again to see its fingerprint.")),
+          h("span", {}, client.identity.home, h("small", {}, client.identity.fp ? "Fingerprint: compare with `sha status` on your computer." : "Pair again to see its fingerprint.")),
           h("code", { class: "fp" }, client.identity.fp ? shortFingerprint(client.identity.fp) : "—"),
         ),
       ),
-      h("p", { class: "fine" }, `sha ${APP_VERSION} (${BUILD}) · end-to-end encrypted (AHA-PQ v1) · `, h("a", { href: "https://github.com/axxlabs/aha-app", target: "_blank", rel: "noopener noreferrer" }, "source (AGPL-3.0)")),
+      h("p", { class: "fine" }, `sha ${APP_VERSION} (${BUILD}) · end-to-end encrypted (SHA-PQ v1) · `, h("a", { href: "https://github.com/axxlabs/sha-app", target: "_blank", rel: "noopener noreferrer" }, "source (AGPL-3.0)")),
     );
   const { dialog, shut } = openSheet("Settings", content, onClose);
   close.onclick = shut;
@@ -366,7 +366,7 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
       siteNote.hidden = !text;
     },
     showConnections(emails) {
-      const how = `run \`aha mail connect ${client.identity.name}\` on your computer`;
+      const how = `run \`sha mail connect ${client.identity.name}\` on your computer`;
       const rows = emails.map((email) => {
         const btn = h("button", { class: "btn danger", type: "button" }, "Disconnect");
         btn.onclick = async () => {

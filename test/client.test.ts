@@ -17,7 +17,7 @@ describe("pairing links (SPEC §6.4)", () => {
     expect(parsePairLink(link("ws://127.0.0.1:8700/v1/device")).gw).toContain("127.0.0.1");
     expect(() => parsePairLink(link("ws://gateway.example/v1/device"))).toThrow(/secure/);
   });
-  it("short fingerprints match the computer's (`aha status`)", () => {
+  it("short fingerprints match the computer's (`sha status`)", () => {
     const fp = b64url(Uint8Array.from({ length: 32 }, (_, i) => i));
     expect(shortFingerprint(fp)).toBe("AAAQ EAYE AUDA OCAJ"); // same value as the Python test
   });
@@ -80,7 +80,7 @@ describe("the gateway's proof (SPEC §6.3)", () => {
     const priv = c.randomBytes(32);
     const pin = c.b64e(ed25519.getPublicKey(priv));
     const nonce = c.b64e(c.randomBytes(32));
-    const sig = c.b64e(c.sign(priv, new TextEncoder().encode("aha-gateway-v1|" + nonce)));
+    const sig = c.b64e(c.sign(priv, new TextEncoder().encode("sha-gateway-v1|" + nonce)));
     expect(gatewayProved(pin, nonce, sig)).toBe(true);
     expect(gatewayProved(pin, c.b64e(c.randomBytes(32)), sig)).toBe(false);
     expect(gatewayProved(pin, nonce, undefined)).toBe(false);

@@ -3,7 +3,7 @@
 # no secrets. Ubuntu 24.04: an admin user with the operator's SSH key, no root or password login, automatic
 # security updates, Docker; the app is built here from the public repo and served by Caddy.
 users:
-  - name: aha
+  - name: sha
     groups: [sudo, docker]
     shell: /bin/bash
     sudo: "ALL=(ALL) NOPASSWD:ALL"
@@ -15,7 +15,7 @@ package_update: true
 package_upgrade: true
 packages: [docker.io, docker-compose-v2, git, unattended-upgrades, fail2ban]
 write_files:
-  - path: /etc/ssh/sshd_config.d/10-aha.conf
+  - path: /etc/ssh/sshd_config.d/10-sha.conf
     content: |
       PermitRootLogin no
       PasswordAuthentication no
@@ -27,7 +27,7 @@ write_files:
   - path: /etc/docker/daemon.json
     content: |
       { "log-driver": "json-file", "log-opts": { "max-size": "10m", "max-file": "3" }, "live-restore": true }
-  - path: /etc/systemd/system/aha-app-update.service
+  - path: /etc/systemd/system/sha-app-update.service
     content: |
       [Unit]
       Description=Build and publish the sha app from main (SPEC 7.4)
@@ -35,13 +35,13 @@ write_files:
       Requires=docker.service
       [Service]
       Type=oneshot
-      User=aha
-      Group=aha
-      ExecStart=/usr/local/bin/aha-app-update
-  - path: /etc/systemd/system/aha-app-update.timer
+      User=sha
+      Group=sha
+      ExecStart=/usr/local/bin/sha-app-update
+  - path: /etc/systemd/system/sha-app-update.timer
     content: |
       [Unit]
-      Description=Check aha-app's main branch every 30 seconds
+      Description=Check sha-app's main branch every 30 seconds
       [Timer]
       OnBootSec=1min
       OnUnitActiveSec=30s
@@ -51,12 +51,12 @@ write_files:
 runcmd:
   - systemctl restart ssh
   - systemctl enable --now docker fail2ban
-  - install -d -o aha -g aha /opt/aha-app /srv/aha-app /srv/aha-app/releases
-  - sudo -u aha git clone https://github.com/axxlabs/aha-app /opt/aha-app/src
+  - install -d -o sha -g sha /opt/sha-app /srv/sha-app /srv/sha-app/releases
+  - sudo -u sha git clone https://github.com/axxlabs/sha-app /opt/sha-app/src
   # A copy of the script runs, not the checkout it updates (SPEC 7.4). Reinstall it by hand when it changes.
-  - install -m 0755 /opt/aha-app/src/deploy/update.sh /usr/local/bin/aha-app-update
-  - sudo -u aha /usr/local/bin/aha-app-update --force
-  - printf 'AHA_SITES=@SITES@\n' > /opt/aha-app/src/deploy/.env
-  - cd /opt/aha-app/src/deploy && docker compose up -d
+  - install -m 0755 /opt/sha-app/src/deploy/update.sh /usr/local/bin/sha-app-update
+  - sudo -u sha /usr/local/bin/sha-app-update --force
+  - printf 'SHA_SITES=@SITES@\n' > /opt/sha-app/src/deploy/.env
+  - cd /opt/sha-app/src/deploy && docker compose up -d
   - systemctl daemon-reload
-  - systemctl enable --now aha-app-update.timer
+  - systemctl enable --now sha-app-update.timer

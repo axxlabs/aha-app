@@ -6,14 +6,14 @@
 # Then point DNS for $DOMAIN at the printed address; Caddy gets the certificate by itself once it resolves.
 set -euo pipefail
 key="${1:?hcloud ssh key name}"
-name="${2:-aha-app-1}"
+name="${2:-sha-app-1}"
 type="${3:-cax11}"
 location="${4:-nbg1}"
-DOMAIN="${DOMAIN:-app.aha.axxlabs.ai}"
+DOMAIN="${DOMAIN:-app.sha.axxlabs.ai}"
 here="$(cd "$(dirname "$0")" && pwd)"
 
-if ! hcloud firewall describe aha-web >/dev/null 2>&1; then
-  hcloud firewall create --name aha-web --rules-file /dev/stdin <<'JSON'
+if ! hcloud firewall describe sha-web >/dev/null 2>&1; then
+  hcloud firewall create --name sha-web --rules-file /dev/stdin <<'JSON'
 [
   {"direction": "in", "protocol": "tcp", "port": "22", "source_ips": ["0.0.0.0/0", "::/0"], "description": "ssh (keys only)"},
   {"direction": "in", "protocol": "tcp", "port": "80", "source_ips": ["0.0.0.0/0", "::/0"], "description": "http (ACME, redirect)"},
@@ -36,8 +36,8 @@ trap 'rm -f "$userdata"' EXIT
 sed -e "s|@SSH_KEY@|$pub|" -e "s|@SITES@|$sites|" "$here/cloud-init.yaml" > "$userdata"
 
 hcloud server create --name "$name" --type "$type" --image ubuntu-24.04 --location "$location" \
-  --ssh-key "$key" --firewall aha-web --primary-ipv4 "$name-v4" --user-data-from-file "$userdata" \
-  --label service=aha-app
+  --ssh-key "$key" --firewall sha-web --primary-ipv4 "$name-v4" --user-data-from-file "$userdata" \
+  --label service=sha-app
 echo
 echo "Server $name: $ip"
 echo "Temporary name: https://${ip//./-}.sslip.io (the first build takes a few minutes after boot)"

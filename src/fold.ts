@@ -44,13 +44,13 @@ export interface Topic {
   unseen: number[]; // what it has that the person hasn't seen yet: sha's messages and cards, never ✓ lines
 }
 
-/** An item the chat shows, as aha_local/titles.py SHOWN: a message, a card, a Details line, a thing done. */
+/** An item the chat shows, as sha_local/titles.py SHOWN: a message, a card, a Details line, a thing done. */
 export const shown = (it: Item) => it.t === "msg" || it.t === "approval" || it.t === "steps" || it.t === "act";
 
 /** What makes a topic new for the person (SPEC §4.1 "Seen"): sha's messages with words and its cards; never the ✓
  * lines of what it did, nor a Details line, nor what the person wrote. */
 export const isNews = (it: Item) =>
-  it.t === "approval" || (it.t === "msg" && it.role === "aha" && !!(String(it.text ?? "").trim() || it.image));
+  it.t === "approval" || (it.t === "msg" && it.role === "sha" && !!(String(it.text ?? "").trim() || it.image));
 
 /** The first words of the person's first message: the title when the computer didn't give one. */
 function firstWords(items: Item[]): string {

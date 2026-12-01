@@ -73,10 +73,10 @@ a { color: inherit; text-underline-offset: 3px; }
   border-radius: 18px 18px 4px 18px; padding: 9px 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .me.pending { opacity: .6; }
 .me .note { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
-.aha { overflow-wrap: anywhere; }
+.sha { overflow-wrap: anywhere; }
 /* The receipt (SPEC §7.4): sha's own record of what a request changed, not the model's words. Not a reply: small,
    in the interface's own type, a dashed rule and a tick, so it never reads as text the model wrote. */
-.aha-turn { display: flex; flex-direction: column; gap: 8px; }
+.sha-turn { display: flex; flex-direction: column; gap: 8px; }
 /* What sha did (SPEC §7.4): one line per thing a request did, in the chat where it happened. The computer's
    record, not the model's words: the receipt's dashed edge, small, muted, a tick. */
 .act { align-self: flex-start; max-width: 100%; margin: 0; padding: 3px 10px; border: 1px dashed var(--line);
@@ -90,13 +90,13 @@ a { color: inherit; text-underline-offset: 3px; }
   font-size: .94em; white-space: nowrap; }
 /* The person's own account: a faint accent tint, set apart from other people's addresses. */
 .label.mine { background: var(--accent-soft); }
-.aha p { margin: 0 0 .6em; } .aha p:last-child { margin-bottom: 0; }
-.aha ul, .aha ol { margin: .2em 0 .6em; padding-left: 1.3em; }
-.aha code { background: var(--soft); padding: 1px 5px; border-radius: 5px; font-size: .92em; }
-.aha pre { background: var(--soft); padding: 10px 12px; border-radius: 10px; overflow-x: auto; }
-.aha table { border-collapse: collapse; font-size: 15px; display: block; overflow-x: auto; }
-.aha th, .aha td { border-bottom: 1px solid var(--line); padding: 6px 10px; text-align: left; }
-.aha img.shot, .card img { display: block; max-width: 100%; border-radius: 10px; border: 1px solid var(--line); }
+.sha p { margin: 0 0 .6em; } .sha p:last-child { margin-bottom: 0; }
+.sha ul, .sha ol { margin: .2em 0 .6em; padding-left: 1.3em; }
+.sha code { background: var(--soft); padding: 1px 5px; border-radius: 5px; font-size: .92em; }
+.sha pre { background: var(--soft); padding: 10px 12px; border-radius: 10px; overflow-x: auto; }
+.sha table { border-collapse: collapse; font-size: 15px; display: block; overflow-x: auto; }
+.sha th, .sha td { border-bottom: 1px solid var(--line); padding: 6px 10px; text-align: left; }
+.sha img.shot, .card img { display: block; max-width: 100%; border-radius: 10px; border: 1px solid var(--line); }
 .older { align-self: center; font-size: 13px; color: var(--muted); background: none; border: 0; text-decoration: underline; }
 
 .card { border: 1px solid var(--line); background: var(--card); border-radius: 18px; padding: 14px;
@@ -392,7 +392,7 @@ code.fp { font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; letter-
 .strip .task-edit-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .topic-box > .remove { align-self: flex-end; margin: -14px 0 -6px; }
 .topic-box > .remove:hover, .topic-box > .remove:focus-visible { color: var(--warn); }
-.aha .msg-time { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sha .msg-time { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .col > .collapse-all { align-self: flex-end; margin-top: -6px; }
 
 /* Security (SPEC §5.7): one narrow row per place: who, how often it asked, the trust */

@@ -8,7 +8,7 @@ const T = new Date(2026, 10, 24, 9, 0).getTime() / 1000; // 24 Nov, 09:00 local
 const min = 60;
 let n = 0;
 const me = (topic: number, ts: number, text = "hello there") => ({ seq: ++n, ts, t: "msg", role: "me", text, topic }) as Item;
-const aha = (topic: number, ts: number, text = "ok") => ({ seq: ++n, ts, t: "msg", role: "aha", text, topic }) as Item;
+const sha = (topic: number, ts: number, text = "ok") => ({ seq: ++n, ts, t: "msg", role: "sha", text, topic }) as Item;
 const meta = (topic: number, extra: Record<string, unknown> = {}) => ({ seq: ++n, ts: T, t: "topic", topic, title: "", state: "", ...extra }) as Item;
 
 describe("topics (SPEC §4.1)", () => {
@@ -16,7 +16,7 @@ describe("topics (SPEC §4.1)", () => {
     n = 0;
     const act = (topic: number) => ({ seq: ++n, ts: T, t: "act", text: "Opened fedex.com", topic }) as Item;
     const card = (topic: number) => ({ seq: ++n, ts: T, t: "approval", id: "a1", title: "Open fedex.com?", topic }) as Item;
-    const items = [me(1, T), aha(1, T + 1), act(1), me(2, T + 2), act(2), act(2), card(3)];
+    const items = [me(1, T), sha(1, T + 1), act(1), me(2, T + 2), act(2), act(2), card(3)];
     const synced = new Map([[1, { topic: 1, title: "", state: "", seen: 1 }]]);
     const unseen = (seen = new Map<number, number>()) => Object.fromEntries(topicsOf(items, synced, new Set(), seen).map((t) => [t.n, t.unseen]));
     expect(unseen()).toEqual({ 1: [2], 2: [], 3: [7] });
@@ -25,17 +25,17 @@ describe("topics (SPEC §4.1)", () => {
 
   it("keeps the furthest seen mark: a topic item's older mark doesn't bring old news back after a reload", () => {
     n = 0;
-    const items = [me(1, T), meta(1, { seen: 0 }), aha(1, T + 1), aha(1, T + 2)];
+    const items = [me(1, T), meta(1, { seen: 0 }), sha(1, T + 1), sha(1, T + 2)];
     const synced = new Map([[1, { topic: 1, title: "", state: "", seen: 4 }]]); // read since, as the computer keeps it
     expect(topicsOf(items, synced, new Set())[0].unseen).toEqual([]);
-    const later = [...items, meta(1, { seen: 3, title: "Parcel" }), aha(1, T + 3)];
+    const later = [...items, meta(1, { seen: 3, title: "Parcel" }), sha(1, T + 3)];
     const [t] = topicsOf(later, synced, new Set());
     expect([t.title, t.unseen]).toEqual(["Parcel", [6]]);
   });
 
   it("orders topics by their last message, titled by the computer or by the first words", () => {
     n = 0;
-    const items = [me(1, T, "where is my evri parcel"), aha(1, T + min), me(2, T + 10 * min, "weather in Lisbon?"), aha(2, T + 11 * min), meta(2, { title: "Lisbon weather" })];
+    const items = [me(1, T, "where is my evri parcel"), sha(1, T + min), me(2, T + 10 * min, "weather in Lisbon?"), sha(2, T + 11 * min), meta(2, { title: "Lisbon weather" })];
     expect(topicsOf(items, new Map(), new Set()).map((t) => [t.n, t.title])).toEqual([
       [1, "where is my evri parcel"],
       [2, "Lisbon weather"],

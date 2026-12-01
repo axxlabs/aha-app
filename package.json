@@ -1,5 +1,5 @@
 {
-  "name": "aha-app",
+  "name": "sha-app",
   "version": "0.0.0",
   "private": true,
   "description": "sha, a self-hosted assistant: the end-to-end encrypted chat app",
@@ -11,7 +11,7 @@
     "test": "vitest run",
     "check": "tsc --noEmit",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
-    "dev:lan": "AHA_DEV_LAN=1 vite"
+    "dev:lan": "SHA_DEV_LAN=1 vite"
   },
   "dependencies": {
     "@noble/ciphers": "2.4.0",

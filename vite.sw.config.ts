@@ -8,6 +8,6 @@ export default defineConfig({
     target: "es2022",
     emptyOutDir: false,
     sourcemap: false,
-    lib: { entry: "src/sw.ts", formats: ["iife"], name: "ahaSw", fileName: () => "sw.js" },
+    lib: { entry: "src/sw.ts", formats: ["iife"], name: "shaSw", fileName: () => "sw.js" },
   },
 });

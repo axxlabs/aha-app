@@ -462,6 +462,11 @@ export class Client {
         // Whether a reply is owed now: the `typing` messages sent while this device was offline never came.
         if (typeof msg.working === "boolean") this.on.typing(msg.working);
         if (Array.isArray(msg.waiting)) this.on.waiting?.(behinds(msg.waiting));
+        // A new device's days come in pages (SPEC §6.6): ask for the one before the oldest item until the window is full.
+        if (msg.more === true) {
+          const seqs = ((msg.items ?? []) as Item[]).map((it) => it.seq).filter((s) => typeof s === "number");
+          if (seqs.length) await this.send({ t: "sync_request", after: 0, days: cacheDays(this.settings), before: Math.min(...seqs) });
+        }
         break;
       case "waiting":
         this.on.waiting?.(behinds(msg.topics));

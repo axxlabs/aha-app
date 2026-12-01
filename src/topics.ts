@@ -57,6 +57,14 @@ export function setIdleAfter(seconds: number): void {
 }
 
 export function scheduleStrip(client: Client, n: number, s: Schedule, running = false): HTMLElement {
+  // One element for good: the topic list keeps it, so Cancel fills it again rather than swapping in another
+  // (2026-12-01: the kept one still had the form).
+  const strip = h("div", { class: "strip", role: "group", "aria-label": `Topic ${n} checks on its own` });
+  fillStrip(strip, client, n, s, running);
+  return strip;
+}
+
+function fillStrip(strip: HTMLElement, client: Client, n: number, s: Schedule, running: boolean): void {
   const when = (epoch: number) => {
     const d = new Date(epoch * 1000);
     const clock = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
@@ -74,7 +82,7 @@ export function scheduleStrip(client: Client, n: number, s: Schedule, running = 
   if (!running) stop.setAttribute("disabled", "");
   const del = h("button", { class: "run quiet", type: "button", title: "It won't check on its own any more" }, "Delete");
   const about = h("details", {}, h("summary", {}, `Waiting for: ${s.waiting_for}`), h("p", {}, s.prompt), h("p", { class: "fine idle-line" }, idleLine()));
-  const strip = h("div", { class: "strip", role: "group", "aria-label": `Topic ${n} checks on its own` }, line, about, h("div", { class: "strip-actions" }, run, edit, stop, del));
+  strip.replaceChildren(line, about, h("div", { class: "strip-actions" }, run, edit, stop, del));
   run.onclick = async () => {
     run.setAttribute("disabled", "");
     run.textContent = "Starting…";
@@ -116,7 +124,7 @@ export function scheduleStrip(client: Client, n: number, s: Schedule, running = 
       h("div", { class: "task-edit-actions" }, back, save),
     );
     strip.replaceChildren(form);
-    back.onclick = () => strip.replaceWith(scheduleStrip(client, n, s));
+    back.onclick = () => fillStrip(strip, client, n, s, running);
     save.onclick = async () => {
       const minutes = Number(every.value);
       const next = nextAt.value === nextShown ? null : fromLocalInput(nextAt.value); // unchanged: the times set it
@@ -144,5 +152,4 @@ export function scheduleStrip(client: Client, n: number, s: Schedule, running = 
     };
     title.focus();
   };
-  return strip;
 }

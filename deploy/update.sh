@@ -2,15 +2,23 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Axxlabs Limited
 # Build and publish the app for one channel (SPEC §7.4, §10.2), from the public repo:
-#   update.sh main     [--force]   main → /srv/sha-app-staging (staging.app.sha.axxlabs.ai)
-#   update.sh release  [--force]   the newest release-N tag → /srv/sha-app (app.sha.axxlabs.ai), once the
-#                                  gateway (SHA_GATEWAY) runs it; main until the first tag exists
-# Run by sha-app-update@<channel>.timer every 30 seconds; does nothing when its ref hasn't moved. `--force`
-# rebuilds the current commit. The build runs in a throwaway container as this user; it only goes live if the
-# tests pass.
+#   sha-app-update release [--force]         the newest signed release-N tag → /srv/sha-app (app.sha.axxlabs.ai),
+#                                            once the gateway (SHA_GATEWAY) runs it; main until the first tag
+#   sha-app-update main <commit> [--force]   that commit of main → /srv/sha-app-staging (staging.app.sha.axxlabs.ai)
+# release runs from sha-app-update@release.timer every 30 seconds and does nothing when its tag hasn't moved;
+# main runs only when the developer asks (scripts/staging.sh in sha-root), never on a timer. `--force` rebuilds.
+# The build runs in a throwaway container as this user; it only goes live if the tests pass.
 set -euo pipefail
-channel="${1:?usage: update.sh main|release [--force]}"
-force="${2:-}"
+channel="${1:?usage: sha-app-update release [--force] | sha-app-update main <commit> [--force]}"
+shift
+commit_arg=""
+force=""
+for a in "$@"; do
+  case "$a" in
+    --force) force=--force ;;
+    *) commit_arg="$a" ;;
+  esac
+done
 SRC="${SHA_APP_SRC:-/opt/sha-app/src}"
 # One run at a time on this server, whichever channel: two at once recreate the same containers (seen 2026-12-01:
 # a run by hand during the timer's failed with a name conflict). A run that finds the lock taken leaves it.
@@ -27,6 +35,13 @@ cd "$SRC"
 git fetch -q --tags --prune --prune-tags origin main
 number=""
 ref="origin/main"
+if [[ $channel == main ]]; then
+  # Staging builds only the commit the developer names (scripts/staging.sh, SPEC §7.6), and only one already on main.
+  [[ $commit_arg =~ ^[0-9a-f]{7,40}$ ]] || { echo "update.sh: main needs the commit to build" >&2; exit 2; }
+  git cat-file -e "$commit_arg^{commit}" 2>/dev/null || { echo "update.sh: no commit $commit_arg here" >&2; exit 1; }
+  git merge-base --is-ancestor "$commit_arg" origin/main || { echo "update.sh: $commit_arg isn't on main" >&2; exit 1; }
+  ref="$commit_arg"
+fi
 if [[ $channel == release ]]; then
   # The newest release-N tag signed by a release key (SPEC §10.2), checked against the keys this server was given,
   # never against anything from the repo. main only while there's no release tag at all.

@@ -47,7 +47,7 @@ write_files:
   - path: /etc/systemd/system/sha-app-update@.timer
     content: |
       [Unit]
-      Description=Check the sha app's %i channel every 30 seconds
+      Description=Check the sha app's %i channel every 30 seconds (release only)
       [Timer]
       OnBootSec=1min
       OnUnitActiveSec=30s
@@ -62,8 +62,8 @@ runcmd:
   # A copy of the script runs, not the checkout it updates (SPEC 7.4). Reinstall it by hand when it changes.
   - install -m 0755 /opt/sha-app/src/deploy/update.sh /usr/local/bin/sha-app-update
   - sudo -u sha /usr/local/bin/sha-app-update release --force
-  - sudo -u sha /usr/local/bin/sha-app-update main --force
   - printf 'SHA_SITES=@SITES@\nSHA_STAGING_SITES=@STAGING_SITES@\n' > /opt/sha-app/src/deploy/.env
   - cd /opt/sha-app/src/deploy && docker compose up -d
   - systemctl daemon-reload
-  - systemctl enable --now sha-app-update@release.timer sha-app-update@main.timer
+  - systemctl enable --now sha-app-update@release.timer
+  # Staging has no timer (SPEC 7.6): the developer runs scripts/staging.sh (sha-root), which builds one commit.

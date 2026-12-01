@@ -275,7 +275,36 @@ export function chatView(d: ViewDeps) {
       const toggle = () => {
         setOpen(open === n ? null : n);
       };
-      el.onclick = toggle;
+      // A long press shows the whole title, scrolling it along (2026-12-01): the line stays one line, cut short.
+      let held = 0;
+      let revealed = false;
+      const line = el;
+      line.onpointerdown = () => {
+        revealed = false;
+        held = window.setTimeout(() => {
+          const title = line.querySelector<HTMLElement>(".title");
+          if (!title || title.scrollWidth <= title.clientWidth) return; // it all shows already
+          revealed = true;
+          const shift = title.scrollWidth - title.clientWidth;
+          title.style.setProperty("--shift", `-${shift}px`);
+          title.style.setProperty("--reveal-time", `${Math.max(1.2, shift / 60)}s`);
+          title.classList.remove("reveal");
+          void title.offsetWidth; // restart the animation
+          title.classList.add("reveal");
+          title.onanimationend = () => title.classList.remove("reveal");
+        }, 450);
+      };
+      line.onpointerup = line.onpointerleave = line.onpointercancel = () => clearTimeout(held);
+      line.oncontextmenu = (e) => {
+        if (revealed) e.preventDefault(); // a long touch isn't a menu
+      };
+      el.onclick = () => {
+        if (revealed) {
+          revealed = false; // the press that showed the title doesn't also open the topic
+          return;
+        }
+        toggle();
+      };
       el.onkeydown = (e) => {
         if (e.target === el && (e.key === "Enter" || e.key === " ")) {
           e.preventDefault();
@@ -294,7 +323,9 @@ export function chatView(d: ViewDeps) {
     num.textContent = t.n ? String(t.n) : "";
     const title = document.createElement("span");
     title.className = "title";
-    title.textContent = t.title;
+    const titleText = document.createElement("span"); // what scrolls on a long press
+    titleText.textContent = t.title;
+    title.append(titleText);
     const time = document.createElement("time");
     time.textContent = lineTime(t.last);
     const icon = stateIcon(t);

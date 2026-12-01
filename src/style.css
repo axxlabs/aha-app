@@ -58,7 +58,15 @@ a { color: inherit; text-underline-offset: 3px; }
 .fold + .fold, .day + .fold { margin-top: -12px; }
 .fold .num { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .fold .num::before { content: "#"; }
-.fold .title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* One line, however long the title (2026-12-01): it shrinks first (basis 0), so its icons never wrap below it. */
+.fold .title { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fold .title > span { display: inline; }
+/* A long press scrolls the whole title along, then back (view.ts). */
+.fold .title.reveal { text-overflow: clip; }
+.fold .title.reveal > span { display: inline-block; animation: reveal var(--reveal-time, 2s) ease-in-out 2 alternate; }
+@keyframes reveal { 0%, 15% { transform: translateX(0); } 85%, 100% { transform: translateX(var(--shift, 0)); } }
+@media (prefers-reduced-motion: reduce) { .fold .title.reveal { white-space: normal; } .fold .title.reveal > span { animation: none; } }
+.fold { -webkit-touch-callout: none; user-select: none; }
 .fold time { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .fold .used { flex: none; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .me { align-self: flex-end; max-width: 82%; background: var(--accent-soft); border: 1px solid transparent;

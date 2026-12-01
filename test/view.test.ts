@@ -21,6 +21,8 @@ function setup(busyTopic = 0, waking = 0, behind: Record<number, number> = {}) {
   const footer = document.createElement("footer");
   const collapseAll = document.createElement("button");
   collapseAll.className = "collapse-all";
+  const welcome = document.createElement("p");
+  welcome.className = "welcome-note";
   const opened: (number | null)[] = [];
   const replied: [number, string][] = [];
   let made = 0;
@@ -31,6 +33,7 @@ function setup(busyTopic = 0, waking = 0, behind: Record<number, number> = {}) {
     composer,
     footer,
     collapseAll,
+    welcome,
     node: (it) => {
       if (it.t !== "msg" && it.t !== "approval") return null;
       made++;
@@ -60,6 +63,14 @@ function setup(busyTopic = 0, waking = 0, behind: Record<number, number> = {}) {
 }
 
 describe("the chat view (SPEC §4.1, §7.4)", () => {
+  it("says what sha is while there are no topics, and not once the first one starts", () => {
+    const { view, col } = setup();
+    view.add([]);
+    expect(col.querySelector(".welcome-note")).not.toBeNull();
+    view.add([me(1, T, "a table for two?")]);
+    expect(col.querySelector(".welcome-note")).toBeNull();
+  });
+
   it("shows quick replies under sha's latest message; a tap sends one; anything said after takes them away", () => {
     const { view, col, replied } = setup();
     const quick = () => [...col.querySelectorAll(".quick-reply")].map((b) => b.textContent);

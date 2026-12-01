@@ -23,6 +23,7 @@ export interface ViewDeps {
   strip?(n: number, s: Schedule, running: boolean): HTMLElement; // a scheduled topic's strip (SPEC §4.1); `running`: its Stop works
   remove?(n: number): void; // the open topic's Delete topic (SPEC §4.1)
   collapseAll?: HTMLElement; // [collapse all]: at the very end of the chat, while a topic is open
+  welcome?: HTMLElement; // what sha is, while there are no topics yet (SPEC §7.4): the app's words, not a message
   opened?(n: number | null): void; // the open topic changed (the composer's placeholder)
   frame?: (fn: () => void) => void; // requestAnimationFrame (tests: run now)
   see?(topic: number, seq: number): void; // the person saw topic up to seq here: tell the computer (SPEC §4.1 "Seen")
@@ -485,6 +486,7 @@ export function chatView(d: ViewDeps) {
     }
     const fresh = [...pending.values()].filter((p) => !p.topic || !list.some((x) => x.n === p.topic));
     want.push(...fresh.map((p) => p.el));
+    if (d.welcome && every.length === 0 && pending.size === 0 && !d.busy()) want.push(d.welcome);
     if (d.busy() && (open === null || d.busyTopic() !== open) && !list.some((x) => x.n === d.busyTopic())) {
       want.push(d.working); // working on something not drawn yet (a new topic)
     }

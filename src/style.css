@@ -425,3 +425,6 @@ header.top .right .icon-btn { color: var(--accent); background: var(--accent-sof
   text-transform: uppercase; letter-spacing: .5px; padding: 2px 0; cursor: pointer; text-align: left; }
 .security .place.heads .sort:nth-child(2) { text-align: right; }
 .security .place.heads .sort.on { color: var(--ink); }
+
+/* What sha is, while there are no topics yet (SPEC §7.4). */
+.welcome-note { color: var(--muted); text-align: center; margin: 2rem auto; max-width: 32rem; }

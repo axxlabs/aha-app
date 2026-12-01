@@ -372,6 +372,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     composer,
     footer,
     collapseAll: collapseAllBtn,
+    welcome: h("p", { class: "welcome-note" }, "Hi! I'm ", h("b", {}, "sha"), ", a truly private personal assistant, running on your own computer. Ask me anything, or say ", h("b", {}, "help"), "."),
     node,
     resolve: (_it, st, el) => applyState(el, st),
     dayLabel,

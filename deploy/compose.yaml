@@ -1,4 +1,4 @@
-# The sha app's server (SPEC §7.4): Caddy serving the current release that deploy/update.sh built.
+# The sha app's server (SPEC §7.4, §10.2): Caddy serving what deploy/update.sh built for each channel.
 services:
   caddy:
     image: docker.io/library/caddy@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b  # caddy:2, pinned (SPEC §9.2)
@@ -7,8 +7,8 @@ services:
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
     ports: ["80:80", "443:443", "443:443/udp"]
-    environment: { SHA_SITES: "${SHA_SITES}" }
-    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, /srv/sha-app:/srv:ro, caddy:/data, caddy-config:/config]
+    environment: { SHA_SITES: "${SHA_SITES}", SHA_STAGING_SITES: "${SHA_STAGING_SITES:-http://staging.localhost}" }
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, /srv/sha-app:/srv:ro, /srv/sha-app-staging:/srv-staging:ro, caddy:/data, caddy-config:/config]
 volumes:
   caddy: {}
   caddy-config: {}

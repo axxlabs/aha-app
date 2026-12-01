@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Axxlabs Limited
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS, HISTORY_CHOICES, browserSites, isItem, cacheDays, gatewayProved, modelChoices, traceEvents, traceTime, parsePairLink, shortFingerprint } from "../src/client";
+import { DEFAULT_SETTINGS, HISTORY_CHOICES, browserSites, computerOutOfDate, isItem, cacheDays, gatewayProved, modelChoices, traceEvents, traceTime, parsePairLink, shortFingerprint } from "../src/client";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import * as c from "../src/crypto";
 import { places, sorted } from "../src/security";
@@ -108,5 +108,14 @@ describe("chat items (SPEC §6.5)", () => {
     expect(isItem({ t: "trace", seq: 9, events: [] })).toBe(false); // has a seq, but isn't an item
     expect(isItem({ t: "typing" })).toBe(false);
     expect(isItem({ t: "msg", item: true })).toBe(false); // an item has a number
+  });
+});
+
+describe("release window (SPEC §10.2)", () => {
+  it("says a computer is out of date only when it's more than 3 releases behind a release app", () => {
+    expect(computerOutOfDate(7, 4)).toBe(false);
+    expect(computerOutOfDate(7, 3)).toBe(true);
+    expect(computerOutOfDate(null, 1)).toBe(false); // a hot-staging app
+    expect(computerOutOfDate(7, null)).toBe(false); // a hot-staging computer
   });
 });

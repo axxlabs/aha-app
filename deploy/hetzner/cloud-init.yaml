@@ -27,21 +27,21 @@ write_files:
   - path: /etc/docker/daemon.json
     content: |
       { "log-driver": "json-file", "log-opts": { "max-size": "10m", "max-file": "3" }, "live-restore": true }
-  - path: /etc/systemd/system/sha-app-update.service
+  - path: /etc/systemd/system/sha-app-update@.service
     content: |
       [Unit]
-      Description=Build and publish the sha app from main (SPEC 7.4)
+      Description=Build and publish the sha app's %i channel (SPEC 7.4, 10.2)
       After=docker.service network-online.target
       Requires=docker.service
       [Service]
       Type=oneshot
       User=sha
       Group=sha
-      ExecStart=/usr/local/bin/sha-app-update
-  - path: /etc/systemd/system/sha-app-update.timer
+      ExecStart=/usr/local/bin/sha-app-update %i
+  - path: /etc/systemd/system/sha-app-update@.timer
     content: |
       [Unit]
-      Description=Check sha-app's main branch every 30 seconds
+      Description=Check the sha app's %i channel every 30 seconds
       [Timer]
       OnBootSec=1min
       OnUnitActiveSec=30s
@@ -51,12 +51,13 @@ write_files:
 runcmd:
   - systemctl restart ssh
   - systemctl enable --now docker fail2ban
-  - install -d -o sha -g sha /opt/sha-app /srv/sha-app /srv/sha-app/releases
+  - install -d -o sha -g sha /opt/sha-app /srv/sha-app /srv/sha-app/releases /srv/sha-app-staging /srv/sha-app-staging/releases
   - sudo -u sha git clone https://github.com/axxlabs/sha-app /opt/sha-app/src
   # A copy of the script runs, not the checkout it updates (SPEC 7.4). Reinstall it by hand when it changes.
   - install -m 0755 /opt/sha-app/src/deploy/update.sh /usr/local/bin/sha-app-update
-  - sudo -u sha /usr/local/bin/sha-app-update --force
-  - printf 'SHA_SITES=@SITES@\n' > /opt/sha-app/src/deploy/.env
+  - sudo -u sha /usr/local/bin/sha-app-update release --force
+  - sudo -u sha /usr/local/bin/sha-app-update main --force
+  - printf 'SHA_SITES=@SITES@\nSHA_STAGING_SITES=@STAGING_SITES@\n' > /opt/sha-app/src/deploy/.env
   - cd /opt/sha-app/src/deploy && docker compose up -d
   - systemctl daemon-reload
-  - systemctl enable --now sha-app-update.timer
+  - systemctl enable --now sha-app-update@release.timer sha-app-update@main.timer

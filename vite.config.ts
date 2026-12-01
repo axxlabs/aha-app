@@ -43,7 +43,8 @@ const lan = process.env.SHA_DEV_LAN === "1";
 
 export default defineConfig({
   plugins: [csp, ...(lan ? [basicSsl()] : [])],
-  define: { __BUILD__: JSON.stringify(build()) },
+  // SHA_RELEASE: the release number, set by deploy/update.sh when it builds a release-N tag (SPEC §10.2).
+  define: { __BUILD__: JSON.stringify(build()), __RELEASE__: JSON.stringify(process.env.SHA_RELEASE ?? "") },
   build: { target: "es2022", sourcemap: false, assetsInlineLimit: 0, modulePreload: { polyfill: false } },
   server: {
     port: 5173,

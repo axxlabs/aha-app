@@ -1,32 +1,49 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Axxlabs Limited
-# Build and publish the app from the public repo's main branch (SPEC §7.4). Run by a systemd timer every
-# 30 seconds; does nothing when main hasn't moved. `--force` rebuilds the current commit.
-# The build runs in a throwaway container as this user; a release only goes live if the tests pass.
+# Build and publish the app for one channel (SPEC §7.4, §10.2), from the public repo:
+#   update.sh main     [--force]   main → /srv/sha-app-staging (staging.app.sha.axxlabs.ai)
+#   update.sh release  [--force]   the newest release-N tag → /srv/sha-app (app.sha.axxlabs.ai); main until
+#                                  the first tag exists
+# Run by sha-app-update@<channel>.timer every 30 seconds; does nothing when its ref hasn't moved. `--force`
+# rebuilds the current commit. The build runs in a throwaway container as this user; it only goes live if the
+# tests pass.
 set -euo pipefail
+channel="${1:?usage: update.sh main|release [--force]}"
+force="${2:-}"
 SRC="${SHA_APP_SRC:-/opt/sha-app/src}"
-SITE="${SHA_APP_SITE:-/srv/sha-app}"
+case "$channel" in
+  main) SITE="${SHA_APP_SITE:-/srv/sha-app-staging}" ;;
+  release) SITE="${SHA_APP_SITE:-/srv/sha-app}" ;;
+  *) echo "update.sh: the channel is main or release" >&2; exit 2 ;;
+esac
 NODE_IMAGE="docker.io/library/node@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee"  # node:22-slim, pinned
 
 cd "$SRC"
-git fetch -q origin main
-commit="$(git rev-parse origin/main)"
+git fetch -q --tags --prune --prune-tags origin main
+number=""
+ref="origin/main"
+if [[ $channel == release ]]; then
+  tag="$(git tag -l 'release-*' | sort -V | tail -n 1)"
+  if [[ -n $tag ]]; then ref="refs/tags/$tag"; number="${tag#release-}"; fi
+fi
+commit="$(git rev-parse "$ref^{commit}")"
 short="${commit:0:12}"
+mkdir -p "$SITE/releases"
 current="$(basename "$(readlink "$SITE/current" 2>/dev/null || echo none)")"
-if [[ $short == "$current" && ${1:-} != --force ]]; then exit 0; fi
+if [[ $short == "$current" && $force != --force ]]; then exit 0; fi
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 git archive "$commit" | tar -x -C "$work"
-docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e SHA_BUILD="${commit:0:7}" \
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e SHA_BUILD="${commit:0:7}" -e SHA_RELEASE="$number" \
   -v "$work:/app" -w /app "$NODE_IMAGE" sh -c "npm ci --no-audit --no-fund && npm test && npm run build"
 
 release="$SITE/releases/$short"
 rm -rf "$release.tmp"
 cp -r "$work/dist" "$release.tmp"
 {
-  echo "sha-app $commit"
+  echo "sha-app $commit${number:+ release $number}"
   echo "built $(date -u +%Y-%m-%dT%H:%M:%SZ) from https://github.com/axxlabs/sha-app"
   (cd "$release.tmp" && find . -type f -print0 | sort -z | xargs -0 sha256sum)
 } > "$release.tmp/release.txt"
@@ -34,6 +51,6 @@ rm -rf "$release"
 mv "$release.tmp" "$release"
 ln -sfn "releases/$short" "$SITE/current.tmp"
 mv -T "$SITE/current.tmp" "$SITE/current"
-echo "published $short"
-# keep the last five releases
+echo "published $short to $channel${number:+ (release $number)}"
+# keep the last five builds
 ls -1t "$SITE/releases" | tail -n +6 | while read -r old; do rm -rf "${SITE:?}/releases/$old"; done

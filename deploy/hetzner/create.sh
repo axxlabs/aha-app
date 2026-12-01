@@ -10,6 +10,7 @@ name="${2:-sha-app-1}"
 type="${3:-cax11}"
 location="${4:-nbg1}"
 DOMAIN="${DOMAIN:-app.sha.axxlabs.ai}"
+STAGING="${STAGING:-staging.app.sha.axxlabs.ai}"
 here="$(cd "$(dirname "$0")" && pwd)"
 
 if ! hcloud firewall describe sha-web >/dev/null 2>&1; then
@@ -33,7 +34,7 @@ sites="$DOMAIN, ${ip//./-}.sslip.io"
 pub="$(hcloud ssh-key describe "$key" -o format='{{.PublicKey}}')"
 userdata="$(mktemp)"
 trap 'rm -f "$userdata"' EXIT
-sed -e "s|@SSH_KEY@|$pub|" -e "s|@SITES@|$sites|" "$here/cloud-init.yaml" > "$userdata"
+sed -e "s|@SSH_KEY@|$pub|" -e "s|@SITES@|$sites|" -e "s|@STAGING_SITES@|$STAGING|" "$here/cloud-init.yaml" > "$userdata"
 
 hcloud server create --name "$name" --type "$type" --image ubuntu-24.04 --location "$location" \
   --ssh-key "$key" --firewall sha-web --primary-ipv4 "$name-v4" --user-data-from-file "$userdata" \

@@ -350,7 +350,7 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
       setModelNote(text);
       model.value = currentModel;
       describeModel(currentModel);
-      model.disabled = false;
+      model.disabled = models.length < 2; // one model: nothing to choose (SPEC §3.2)
     },
     showHistory(days) {
       showKeep(days);

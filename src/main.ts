@@ -276,9 +276,13 @@ async function chat(store: Store, identity: Identity): Promise<void> {
         return;
       }
       if (document.querySelector("dialog[open]")) return; // any other dialog or popup takes Escape itself
-      if (view.opened() === null) return;
-      e.preventDefault();
-      view.open(null);
+      if (view.opened() !== null) {
+        e.preventDefault();
+        view.open(null);
+      } else if (filterBox.value) {
+        e.preventDefault();
+        clearFilter(); // the last thing Escape does (2026-12-02)
+      }
     });
     // Moving around by keyboard (2026-11-29), each said in the margin (keysHint).
     document.addEventListener("keydown", (e) => {
@@ -808,12 +812,15 @@ async function chat(store: Store, identity: Identity): Promise<void> {
       filterBox.select();
     }
   });
+  function clearFilter(): void {
+    filterBox.value = "";
+    filterBox.dispatchEvent(new Event("input"));
+  }
   filterBox.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || !filterBox.value) return;
     e.preventDefault();
     e.stopPropagation(); // Escape here clears the filter, not the open topic
-    filterBox.value = "";
-    filterBox.dispatchEvent(new Event("input"));
+    clearFilter();
   });
 
   // older history on demand
@@ -973,10 +980,10 @@ async function chat(store: Store, identity: Identity): Promise<void> {
   };
 
   // Back (Android's edge swipe, the browser's button) does what Escape does on a desktop, one thing at a time: a
-  // question is cancelled, Settings or Memory closes, the open topic collapses. With everything collapsed it leaves
-  // the app, as Back does anywhere (2026-11-30). So a history entry of our own sits on top only while something is
+  // question is cancelled, Settings or Memory closes, the open topic collapses, and last the filter is cleared
+  // (2026-12-02). With all that done it leaves the app, as Back does anywhere (2026-11-30). So a history entry of our own sits on top only while something is
   // open, added after a tap or key (Chrome skips entries a page adds without one) and taken off once all is closed.
-  const anyOpen = () => view.opened() !== null || !!settingsUi || !!memoryUi || !!securityUi || !!document.querySelector("dialog[open]");
+  const anyOpen = () => view.opened() !== null || !!settingsUi || !!memoryUi || !!securityUi || !!filterBox.value || !!document.querySelector("dialog[open]");
   let held = !!(history.state as { sha?: number } | null)?.sha; // a reload on our entry: it's still there
   let unholding = false; // our history.back() is on its way: its popstate isn't the person's Back
   const holdBack = () => {
@@ -1008,6 +1015,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     else if (other) {
       if (other.dispatchEvent(new Event("cancel", { cancelable: true }))) other.close();
     } else if (view.opened() !== null) view.open(null);
+    else if (filterBox.value) clearFilter();
     holdBack(); // more left open: Back again closes the next
   });
   // Looked at again: drawn again (a day may have turned, so "Today" and "Yesterday" move); where it was scrolled

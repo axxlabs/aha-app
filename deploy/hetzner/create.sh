@@ -41,5 +41,5 @@ hcloud server create --name "$name" --type "$type" --image ubuntu-24.04 --locati
   --label service=sha-app
 echo
 echo "Server $name: $ip"
-echo "Temporary name: https://${ip//./-}.sslip.io (the first build takes a few minutes after boot)"
+echo "Temporary name: https://${ip//./-}.sslip.io (the first build takes a few minutes after boot); drop it from SHA_SITES once DNS works"
 echo "DNS to add: $DOMAIN A $ip (and AAAA to the server's IPv6)"

@@ -457,7 +457,10 @@ export function chatView(d: ViewDeps) {
 
   function draw(): void {
     queued = false;
-    const stick = wantBottom || atBottom();
+    // Only the person's own action moves the view (sending a message): nothing that arrives does, in any topic
+    // (2026-12-03: "no answer should pull view or scroll"; seen: typing in one topic, another's answer moved its line
+    // to the end, and being at the bottom scrolled the chat after it, taking the open topic away).
+    const stick = wantBottom;
     wantBottom = false;
     const fromBottom = d.scroller.scrollHeight - d.scroller.scrollTop;
     const before = stick ? [] : onScreen();

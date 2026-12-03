@@ -63,6 +63,24 @@ function setup(busyTopic = 0, waking = 0, behind: Record<number, number> = {}) {
 }
 
 describe("the chat view (SPEC §4.1, §7.4)", () => {
+  it("never moves the view for what arrives, in any topic; only a message sent from here scrolls (2026-12-03)", () => {
+    const { view, scroller } = setup();
+    let top = 500;
+    Object.defineProperty(scroller, "scrollHeight", { configurable: true, get: () => 1000 });
+    Object.defineProperty(scroller, "clientHeight", { configurable: true, get: () => 500 });
+    Object.defineProperty(scroller, "scrollTop", { configurable: true, get: () => top, set: (v: number) => (top = v) });
+    view.add([me(1, T, "a table?"), sha(1, T + 5, "Which day?"), me(2, T + 6, "and the parcel?")]);
+    view.topics([{ topic: 1, title: "Table", state: "" }, { topic: 2, title: "Parcel", state: "" }]);
+    view.open(1);
+    top = 500; // at the bottom, typing in topic 1
+    view.add([sha(2, T + 60, "It's out for delivery.")]); // another topic answers
+    expect(top).toBe(500);
+    view.add([sha(1, T + 61, "Friday it is.")]); // and this one
+    expect(top).toBe(500);
+    view.sending("c1", document.createElement("div"), 1); // the person sends: that may scroll
+    expect(top).toBe(1000);
+  });
+
   it("says what sha is while there are no topics, and not once the first one starts", () => {
     const { view, col } = setup();
     view.add([]);
@@ -329,15 +347,17 @@ describe("scrolling (2026-11-29: a message in a collapsed topic pulled the chat 
     expect(row() * 100 - s.top()).toBe(100);
   });
 
-  it("follows new messages only when the chat is at its end", () => {
-    const { col, scroller, view } = setup();
+  it("doesn't follow new messages even at the chat's end: what's on screen stays (2026-12-03)", () => {
+    const { col, scroller, view, shown } = setup();
     view.add([1, 2, 3, 4, 5, 6].map((t) => me(t, T + t, `topic ${t}`)));
     view.draw();
     const s = layout(col, scroller);
+    const rowOf = (text: string) => shown().indexOf(text);
     s.at(scroller.scrollHeight - 300); // at the end
-    view.add([sha(1, T + 50, "news")]);
+    const top = rowOf("▸topic 4") * 100 - s.top(); // where topic 4's line is on screen
+    view.add([sha(1, T + 50, "news")]); // topic 1's line goes to the end, below the screen
     view.invalidate();
-    expect(s.top()).toBe(scroller.scrollHeight - 300);
+    expect(rowOf("▸topic 4") * 100 - s.top()).toBe(top); // still there: the chat didn't follow the news
   });
 });
 

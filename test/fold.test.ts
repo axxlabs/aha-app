@@ -12,6 +12,16 @@ const sha = (topic: number, ts: number, text = "ok") => ({ seq: ++n, ts, t: "msg
 const meta = (topic: number, extra: Record<string, unknown> = {}) => ({ seq: ++n, ts: T, t: "topic", topic, title: "", state: "", ...extra }) as Item;
 
 describe("topics (SPEC §4.1)", () => {
+  it("shows the note that older messages left sha's view in its topic, without making it new (SPEC §4.1)", () => {
+    n = 0;
+    const said = [me(1, T), sha(1, T + 1)];
+    const note = { seq: ++n, ts: T + 5, t: "note", text: "Older messages here are out of sha's view now; it reads them again when it needs to.", topic: 1 } as Item;
+    const items = [...said, note];
+    const synced = new Map([[1, { topic: 1, title: "", state: "", seen: 2 }]]);
+    const [topic] = topicsOf(items, synced, new Set());
+    expect(topic.items.map((it) => it.t)).toEqual(["msg", "msg", "note"]);
+    expect(topic.unseen).toEqual([]);
+  });
   it("is new for what sha said or asked after the person's mark, never for ✓ lines (SPEC §4.1 \"Seen\")", () => {
     n = 0;
     const act = (topic: number) => ({ seq: ++n, ts: T, t: "act", text: "Opened fedex.com", topic }) as Item;

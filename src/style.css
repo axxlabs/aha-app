@@ -85,6 +85,11 @@ a { color: inherit; text-underline-offset: 3px; }
 .act .tick { color: var(--ok); margin-right: 6px; font-size: 11px; }
 /* Actions one after another: no space between them (the column's gap, and their shared edge, cancelled). */
 .col > .act + .act { margin-top: -15px; }
+/* The harness telling the person something about the topic (SPEC §4.1): older messages left sha's view. A muted
+   divider across the column, where it happened. */
+.note { display: flex; align-items: center; gap: 10px; margin: 0; font: 12px/1.45 ui-sans-serif, system-ui,
+  -apple-system, "Segoe UI", sans-serif; color: var(--muted); text-align: center; }
+.note::before, .note::after { content: ""; flex: 1 1 24px; border-top: 1px dashed var(--line); }
 /* One of the person's own accounts, named in a reply (SPEC §7.4 "Labels"): a small box in the text. */
 .label { display: inline; padding: 1px 5px; margin: 0 1px; border-radius: 4px; background: var(--soft);
   font-size: .94em; white-space: nowrap; }

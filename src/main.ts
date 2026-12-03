@@ -460,6 +460,9 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     if (it.t === "steps") return null;
     // One thing a request did, where it happened (SPEC §7.4 "Action lines"): the computer's line, not the model's.
     if (it.t === "act" && typeof it.text === "string") return h("div", { class: "act", role: "note", "aria-label": "sha did" }, h("span", { class: "tick", "aria-hidden": "true" }, "✓"), it.text);
+    // The harness telling the person something about the topic (SPEC §4.1, §6.5 `note`): older messages left
+    // sha's view. A divider where it happened, the computer's words.
+    if (it.t === "note" && typeof it.text === "string") return h("div", { class: "note", role: "note" }, it.text);
     return null; // not shown
   }
 

@@ -45,7 +45,7 @@ export interface Topic {
 }
 
 /** An item the chat shows, as sha_local/titles.py SHOWN: a message, a card, a Details line, a thing done. */
-export const shown = (it: Item) => it.t === "msg" || it.t === "approval" || it.t === "steps" || it.t === "act";
+export const shown = (it: Item) => it.t === "msg" || it.t === "approval" || it.t === "steps" || it.t === "act" || it.t === "note";
 
 /** What makes a topic new for the person (SPEC §4.1 "Seen"): sha's messages with words and its cards; never the ✓
  * lines of what it did, nor a Details line, nor what the person wrote. */

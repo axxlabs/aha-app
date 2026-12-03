@@ -10,7 +10,7 @@ export interface SettingsUi {
   showHistory(days: number | null): void;
   showDevices(list: { id: string; name: string; created: number; last_seen: number; this: boolean }[]): void;
   showBrowser(list: BrowserSite[]): void;
-  showConnections(emails: string[]): void;
+  showConnections(emails: string[], services?: Record<string, string[]>): void;
   showModel(m: { current: string; choices: ModelChoice[] }): void;
   modelNote(text: string): void;
   browserNote(text: string): void;
@@ -365,7 +365,7 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
       siteNote.textContent = text;
       siteNote.hidden = !text;
     },
-    showConnections(emails) {
+    showConnections(emails, services) {
       const how = `run \`sha mail connect ${client.identity.name}\` on your computer`;
       const rows = emails.map((email) => {
         const btn = h("button", { class: "btn danger", type: "button" }, "Disconnect");
@@ -377,7 +377,11 @@ export function openSettings(store: Store, client: Client, onClose: () => void):
             void tell("Your computer is offline: try again when it's back.");
           }
         };
-        return h("div", { class: "row" }, h("span", {}, email, h("small", {}, "Google: Gmail and Calendar")), btn);
+        // What this account was given (SPEC §3.4 "Connections"): the person chose, or unticked some on Google's page.
+        const names: Record<string, string> = { gmail: "Gmail", calendar: "Calendar", drive: "Drive" };
+        const given = services?.[email];
+        const what = given ? (given.length ? given.map((x) => names[x] ?? x).join(", ") : "nothing") : "Gmail, Calendar and Drive";
+        return h("div", { class: "row" }, h("span", {}, email, h("small", {}, `Google: ${what}`)), btn);
       });
       connections.replaceChildren(
         ...rows,

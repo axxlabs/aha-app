@@ -312,7 +312,7 @@ export interface Events {
   waiting?(list: Behind[]): void; // the topics whose message waits for another topic's run (SPEC §4.1)
   devices(items: { id: string; name: string; created: number; last_seen: number; this: boolean }[]): void;
   browser(sites: BrowserSite[]): void;
-  connections(emails: string[]): void; // every connected account (SPEC §3.4 "Connections")
+  connections(emails: string[], services?: Record<string, string[]>): void; // every connected account, what each was given (SPEC §3.4)
   model(m: { current: string; choices: ModelChoice[] }): void;
   trace(seq: number, events: TraceEvent[]): void;
   step(task: string, event: TraceEvent): void; // a request's record as it happens (SPEC §7.4 "Details")
@@ -517,7 +517,11 @@ export class Client {
       case "connections":
         {
           const list = Array.isArray(msg.emails) ? msg.emails.filter((e): e is string => typeof e === "string") : [];
-          this.on.connections(list.length ? list : typeof msg.email === "string" && msg.email ? [msg.email] : []);
+          const given: Record<string, string[]> = {};
+          for (const a of Array.isArray(msg.accounts) ? msg.accounts : []) {
+            if (a && typeof a.email === "string" && Array.isArray(a.services)) given[a.email] = a.services.filter((x: unknown) => typeof x === "string");
+          }
+          this.on.connections(list.length ? list : typeof msg.email === "string" && msg.email ? [msg.email] : [], given);
         }
         break;
       case "model":

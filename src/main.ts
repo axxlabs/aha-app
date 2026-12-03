@@ -745,9 +745,9 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     devices(list) {
       settingsUi?.showDevices(list);
     },
-    connections(emails) {
+    connections(emails, services) {
       relabel(emails);
-      settingsUi?.showConnections(emails);
+      settingsUi?.showConnections(emails, services);
     },
     browser(list) {
       settingsUi?.showBrowser(list);

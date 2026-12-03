@@ -136,10 +136,10 @@ export function detailsLines(client: Client) {
       asked.get(seq)?.(events);
       asked.delete(seq);
     },
-    line(seq: number, task: string): HTMLElement {
+    line(seq: number, task: string, check = false): HTMLElement {
       let events: TraceEvent[] = [...(live.get(task) ?? [])];
       const summary = h("span", { class: "steps-sum" });
-      const toggle = h("button", { type: "button", class: "steps-toggle", "aria-expanded": "false" }, h("span", { class: "chev", "aria-hidden": "true" }, "›"), h("b", {}, "Details"), summary);
+      const toggle = h("button", { type: "button", class: "steps-toggle", "aria-expanded": "false" }, h("span", { class: "chev", "aria-hidden": "true" }, "›"), h("b", {}, check ? "Check details" : "Details"), summary);
       const body = h("div", { class: "steps-body trace", hidden: "" });
       const el = h("div", { class: "steps" }, toggle, body);
       const draw = () => {

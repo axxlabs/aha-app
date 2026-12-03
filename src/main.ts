@@ -459,7 +459,9 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     }
     if (it.t === "approval") return approvalCard(it);
     // Where a request's work starts: nothing shows there; its Details line comes with the answer (SPEC §7.4).
-    if (it.t === "steps") return null;
+    // A request's Details hang off its answer (`run`); a background check's are its own line, where it ran,
+    // news or not (SPEC §7.4, 2026-12-03).
+    if (it.t === "steps") return it.check === true && details && typeof it.task === "string" ? details.line(it.seq, it.task, true) : null;
     // One thing a request did, where it happened (SPEC §7.4 "Action lines"): the computer's line, not the model's.
     if (it.t === "act" && typeof it.text === "string") return h("div", { class: "act", role: "note", "aria-label": "sha did" }, h("span", { class: "tick", "aria-hidden": "true" }, "✓"), it.text);
     // The harness telling the person something about the topic (SPEC §4.1, §6.5 `note`): older messages left

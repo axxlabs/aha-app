@@ -95,6 +95,16 @@ describe("Details line (SPEC §7.4)", () => {
     expect(d.anyOpen()).toBe(false);
   });
 
+  it("a background check's line says so, and opens like any other (SPEC §7.4)", () => {
+    const { client, sent } = fakeClient();
+    const d = detailsLines(client);
+    const el = d.line(12, "check-1", true);
+    expect(el.querySelector("b")!.textContent).toBe("Check details");
+    el.querySelector("button")!.click();
+    expect(sent).toEqual([{ t: "trace_request", seq: 12 }]);
+    expect(d.line(13, "req-1").querySelector("b")!.textContent).toBe("Details");
+  });
+
   it("an earlier request's line, opened later, shows what the computer kept", () => {
     const { client } = fakeClient();
     const d = detailsLines(client);

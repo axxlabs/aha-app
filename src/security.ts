@@ -95,7 +95,7 @@ export function openSecurity(client: Client, onClose: () => void): SecurityUi {
   // One switch for every site (SPEC §5.7, 2026-12-03): opening a site to read it never asks. Typing, sending and
   // searching still do, and so does an address sha put together with data in it.
   const openAny = h("input", { type: "checkbox", disabled: "" }) as HTMLInputElement;
-  const openAnyRow = h("label", { class: "row open-any" }, openAny, h("span", {}, "Open websites to read without asking", h("small", {}, "Typing, sending and searching still ask.")));
+  const openAnyRow = h("label", { class: "row open-any" }, openAny, h("span", {}, "Open websites to read without asking", h("small", {}, "Home pages only. Typing, sending and searching still ask.")));
   openAny.onchange = async () => {
     const want = openAny.checked;
     openAny.disabled = true;

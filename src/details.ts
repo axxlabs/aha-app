@@ -102,8 +102,20 @@ export function detailsLines(client: Client) {
   const lines = new Map<string, { add(e: TraceEvent): void; idle(): void }>(); // drawn lines, by task
   const asked = new Map<number, (events: TraceEvent[]) => void>(); // trace requests, by the line's seq
   let working = ""; // the task whose records are coming now
+  const opened = new Map<HTMLElement, () => void>(); // open lines, each with what closes it (Escape and Back)
+  const showing = () => [...opened].filter(([el]) => el.isConnected); // on screen: in the open topic
 
   return {
+    /** Whether a Details line is open on screen: Escape and Back close it before the topic (SPEC §7.4). */
+    anyOpen(): boolean {
+      return showing().length > 0;
+    },
+    /** Close every Details line open on screen; false if there was none. */
+    closeOpen(): boolean {
+      const open = showing();
+      for (const [, close] of open) close();
+      return open.length > 0;
+    },
     /** A record as it happens. */
     step(task: string, e: TraceEvent): void {
       const list = live.get(task) ?? [];
@@ -136,10 +148,19 @@ export function detailsLines(client: Client) {
       };
       const open = () => !body.hidden;
       const shown = (list: TraceEvent[]) => body.replaceChildren(...(list.length ? list.map(traceRow) : [h("p", { class: "fine" }, "No details were kept for this request.")]));
+      const close = () => {
+        body.hidden = true;
+        toggle.setAttribute("aria-expanded", "false");
+        opened.delete(el);
+      };
       toggle.onclick = () => {
         body.hidden = open();
         toggle.setAttribute("aria-expanded", String(open()));
-        if (!open()) return;
+        if (!open()) {
+          opened.delete(el);
+          return;
+        }
+        opened.set(el, close);
         shown(events);
         if (!client.computer) return;
         asked.set(seq, (whole) => {

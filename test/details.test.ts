@@ -76,6 +76,25 @@ describe("Details line (SPEC §7.4)", () => {
     expect(sections.every((x) => !x.open)).toBe(true); // collapsed
   });
 
+  it("closes open lines on screen for Escape and Back, before the topic (SPEC §7.4)", () => {
+    const { client } = fakeClient();
+    const d = detailsLines(client);
+    const a = d.line(1, "a");
+    const b = d.line(2, "b");
+    document.body.append(a, b);
+    expect(d.anyOpen()).toBe(false);
+    expect(d.closeOpen()).toBe(false); // nothing open: Escape goes on to the topic
+    a.querySelector("button")!.click();
+    b.querySelector("button")!.click();
+    expect(d.anyOpen()).toBe(true);
+    expect(d.closeOpen()).toBe(true);
+    expect([a, b].map((x) => (x.querySelector(".steps-body") as HTMLElement).hidden)).toEqual([true, true]);
+    expect(d.anyOpen()).toBe(false);
+    a.querySelector("button")!.click();
+    a.remove(); // its topic collapsed: not on screen, so not Escape's to close
+    expect(d.anyOpen()).toBe(false);
+  });
+
   it("an earlier request's line, opened later, shows what the computer kept", () => {
     const { client } = fakeClient();
     const d = detailsLines(client);

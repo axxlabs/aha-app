@@ -276,7 +276,9 @@ async function chat(store: Store, identity: Identity): Promise<void> {
         return;
       }
       if (document.querySelector("dialog[open]")) return; // any other dialog or popup takes Escape itself
-      if (view.opened() !== null) {
+      if (details?.closeOpen()) {
+        e.preventDefault(); // open Details first, then the topic (2026-12-03)
+      } else if (view.opened() !== null) {
         e.preventDefault();
         view.open(null);
       } else if (filterBox.value) {
@@ -986,7 +988,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
   // question is cancelled, Settings or Memory closes, the open topic collapses, and last the filter is cleared
   // (2026-12-02). With all that done it leaves the app, as Back does anywhere (2026-11-30). So a history entry of our own sits on top only while something is
   // open, added after a tap or key (Chrome skips entries a page adds without one) and taken off once all is closed.
-  const anyOpen = () => view.opened() !== null || !!settingsUi || !!memoryUi || !!securityUi || !!filterBox.value || !!document.querySelector("dialog[open]");
+  const anyOpen = () => view.opened() !== null || !!details?.anyOpen() || !!settingsUi || !!memoryUi || !!securityUi || !!filterBox.value || !!document.querySelector("dialog[open]");
   let held = !!(history.state as { sha?: number } | null)?.sha; // a reload on our entry: it's still there
   let unholding = false; // our history.back() is on its way: its popstate isn't the person's Back
   const holdBack = () => {
@@ -1017,6 +1019,8 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     else if (settingsUi || memoryUi || securityUi) closePanes();
     else if (other) {
       if (other.dispatchEvent(new Event("cancel", { cancelable: true }))) other.close();
+    } else if (details?.closeOpen()) {
+      // open Details close before their topic (2026-12-03)
     } else if (view.opened() !== null) view.open(null);
     else if (filterBox.value) clearFilter();
     holdBack(); // more left open: Back again closes the next

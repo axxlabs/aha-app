@@ -68,7 +68,6 @@ a { color: inherit; text-underline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .fold .title.reveal { white-space: normal; } .fold .title.reveal > span { animation: none; } }
 .fold { -webkit-touch-callout: none; user-select: none; }
 .fold time { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.fold .used { flex: none; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .me { align-self: flex-end; max-width: 82%; background: var(--accent-soft); border: 1px solid transparent;
   border-radius: 18px 18px 4px 18px; padding: 9px 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .me.pending { opacity: .6; }
@@ -433,3 +432,14 @@ header.top .right .icon-btn { color: var(--accent); background: var(--accent-sof
 
 /* What sha is, while there are no topics yet (SPEC §7.4). */
 .welcome-note { color: var(--muted); text-align: center; margin: 2rem auto; max-width: 32rem; }
+
+/* The prompt bar (SPEC §7.4): under the open topic's message box, full width = the model's window, one colour per
+   part of what the latest request held. Thin; its parts say what they are on hover. */
+.prompt-bar { display: flex; height: 4px; margin: 6px 2px 0; border-radius: 2px; background: var(--line); overflow: hidden; }
+.prompt-bar .part { height: 100%; flex: none; }
+.prompt-bar .system { background: #8E8A82; }
+.prompt-bar .tools { background: #C2BCB1; }
+.prompt-bar .context { background: #E8A33D; }
+.prompt-bar .topic { background: #4C8BD8; }
+.prompt-bar .notes { background: #9B6BD3; }
+.prompt-bar .request { background: #3FA36B; }

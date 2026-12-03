@@ -14,8 +14,14 @@ export interface TopicMeta {
   last?: number;
   question?: string;
   schedule?: Schedule;
-  used?: number; // how full its latest request's context got, in percent (SPEC §7.4 "Context used")
+  prompt?: PromptMix; // what its latest request held, by part (SPEC §7.4 "The prompt bar")
   seen?: number; // the person saw it up to this item, on any of their devices (SPEC §4.1 "Seen")
+}
+
+/** What a topic's latest request held: each part's tokens, and the model's window (SPEC §7.4 "The prompt bar"). */
+export interface PromptMix {
+  window: number;
+  parts: [string, number][]; // system | tools | context | topic | notes | request
 }
 
 export interface Schedule {
@@ -38,7 +44,7 @@ export interface Topic {
   state: string;
   question: string;
   schedule?: Schedule;
-  used?: number; // percent of the context window its latest request used
+  prompt?: PromptMix; // what its latest request held, for the bar under the message box
   last: number; // when its last message was
   needsInput: boolean; // it waits on the person: a card not answered yet
   unseen: number[]; // what it has that the person hasn't seen yet: sha's messages and cards, never ✓ lines
@@ -73,6 +79,14 @@ export function metaOf(all: Item[], synced: Map<number, TopicMeta>): Map<number,
   return out;
 }
 
+/** A topic's `prompt`, keeping only well-formed parts. */
+export function promptMix(raw: unknown): PromptMix | undefined {
+  const p = raw as { window?: unknown; parts?: unknown } | undefined;
+  if (!p || typeof p.window !== "number" || p.window <= 0 || !Array.isArray(p.parts)) return undefined;
+  const parts = p.parts.filter((x): x is [string, number] => Array.isArray(x) && typeof x[0] === "string" && typeof x[1] === "number" && x[1] > 0);
+  return { window: p.window, parts };
+}
+
 /** The topics, oldest to newest by their last message. `resolved`: the approval ids that have a state. */
 export function topicsOf(all: Item[], synced: Map<number, TopicMeta>, resolved: Set<string>, seen = new Map<number, number>()): Topic[] {
   const meta = metaOf(all, synced);
@@ -99,7 +113,7 @@ export function topicsOf(all: Item[], synced: Map<number, TopicMeta>, resolved: 
       state: m?.state ?? "",
       question: open ? String(open.title ?? "") : "",
       schedule: m?.schedule,
-      used: typeof m?.used === "number" ? m.used : undefined,
+      prompt: promptMix(m?.prompt),
       last,
       needsInput: !!open,
       unseen: n ? items.filter((it) => isNews(it) && it.seq > upTo).map((it) => it.seq) : [],

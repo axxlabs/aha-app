@@ -37,6 +37,16 @@ export function fold(text: string): string {
   return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
+/** The prompt bar's parts, in the person's words (SPEC §7.4). */
+export const PART_NAMES: Record<string, string> = {
+  system: "System prompt",
+  tools: "Tool definitions",
+  context: "Context: today, you, what sha remembers",
+  topic: "This topic's messages",
+  notes: "sha's notes on this topic",
+  request: "This request",
+};
+
 /** What a person reads in a chat item, for the filter (as the computer's search.item_text). */
 export function itemText(it: Item): string {
   if (it.t === "msg" || it.t === "act") return typeof it.text === "string" ? it.text : "";
@@ -330,13 +340,9 @@ export function chatView(d: ViewDeps) {
     const time = document.createElement("time");
     time.textContent = lineTime(t.last);
     const icon = stateIcon(t);
-    // Open, its messages say when they came; closed, the line says when the last one did.
-    // Open, its top right says how full the context got instead (2026-11-29).
-    const used = document.createElement("span");
-    used.className = "used";
-    used.textContent = `${t.used}%`;
-    used.title = "How much of the model's context window this topic's latest request used";
-    const corner = isOpen ? (t.used !== undefined ? [used] : []) : [time];
+    // Open, its messages say when they came; closed, the line says when the last one did. How full the prompt got
+    // is the bar under its message box now (2026-12-03), not a number here.
+    const corner = isOpen ? [] : [time];
     // Something new in it the person hasn't seen (SPEC §4.1 "Seen"): a dot, no count.
     const fresh = !isOpen && t.unseen.length ? [Object.assign(document.createElement("span"), { className: "new-dot", title: "New" })] : [];
     const hits = matches?.get(t.n) ?? 0;
@@ -398,7 +404,36 @@ export function chatView(d: ViewDeps) {
     if (behind) want.push(behindLine(t.n, behind.line));
     if (strip) want.push(strip);
     want.push(d.composer);
+    const bar = promptBar(t);
+    if (bar) want.push(bar);
     place(el, want);
+    return el;
+  }
+
+  /** The prompt bar (SPEC §7.4): under the open topic's message box, its full width the model's window, filled by
+   * what the topic's latest request held, one colour per part; each part's name and tokens on hover. */
+  const bars = new Map<number, HTMLElement>();
+  function promptBar(t: Topic): HTMLElement | null {
+    if (!t.prompt || !t.prompt.parts.length) return null;
+    let el = bars.get(t.n);
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "prompt-bar";
+      bars.set(t.n, el);
+    }
+    const { window: size, parts } = t.prompt;
+    const total = parts.reduce((s, [, n]) => s + n, 0);
+    el.title = `The latest request's prompt: ${total.toLocaleString()} of ${size.toLocaleString()} tokens`;
+    el.setAttribute("aria-label", el.title);
+    el.replaceChildren(
+      ...parts.map(([kind, n]) => {
+        const seg = document.createElement("span");
+        seg.className = `part ${kind}`;
+        seg.style.width = `${(100 * n) / size}%`;
+        seg.title = `${PART_NAMES[kind] ?? kind}: ${n.toLocaleString()} tokens`;
+        return seg;
+      }),
+    );
     return el;
   }
 

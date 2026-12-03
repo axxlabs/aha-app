@@ -266,15 +266,29 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
     expect(shown()).toEqual(["▾Natalia", "watching", "[strip]", "[composer]"]);
   });
 
-  it("an open topic shows how full its context got, top right, where a closed one shows its time", () => {
-    const { view, col } = setup();
+  it("an open topic shows its prompt bar under the message box, no percentage; a closed one its time", () => {
+    const { view, col, composer } = setup();
     view.add([me(1, T, "hi")]);
-    view.topics([{ topic: 1, title: "Hi", state: "", used: 37 }]);
-    expect(col.querySelector(".fold .used")).toBeNull();
+    const prompt = { window: 1000, parts: [["system", 100], ["tools", 50], ["context", 50], ["topic", 200], ["request", 100]] };
+    view.topics([{ topic: 1, title: "Hi", state: "", prompt } as never]);
+    expect(col.querySelector(".prompt-bar")).toBeNull(); // closed: no bar
+    expect(col.querySelector(".fold time")).not.toBeNull();
     view.open(1);
     const line = col.querySelector(".fold.open") as HTMLElement;
-    expect(line.lastElementChild?.textContent).toBe("37%");
     expect(line.querySelector("time")).toBeNull();
+    expect(line.textContent).not.toMatch(/%/);
+    const bar = col.querySelector(".prompt-bar") as HTMLElement;
+    expect(bar.previousElementSibling).toBe(composer); // under the message box, inside the topic
+    const parts = [...bar.querySelectorAll(".part")] as HTMLElement[];
+    expect(parts.map((p) => [p.className, p.style.width])).toEqual([
+      ["part system", "10%"],
+      ["part tools", "5%"],
+      ["part context", "5%"],
+      ["part topic", "20%"],
+      ["part request", "10%"],
+    ]);
+    expect(parts[3].title).toBe("This topic's messages: 200 tokens");
+    expect(bar.title).toBe("The latest request's prompt: 500 of 1,000 tokens");
   });
 
   it("drops what's before the history's start", () => {

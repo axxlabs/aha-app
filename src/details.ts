@@ -42,6 +42,18 @@ function traceRow(e: TraceEvent): HTMLElement {
       .join(" · ");
     parts.push(block("Thinking", e.reasoning, false), block("Wrote", e.text));
     for (const c of Array.isArray(e.calls) ? (e.calls as { name?: string; args?: string }[]) : []) parts.push(block(`Called ${String(c.name ?? "")}`, c.args || "{}"));
+  } else if (e.kind === "prompt") {
+    // What the model was given at the request's start (SPEC §7.4 "Details"): each part labelled, all collapsed, so
+    // what was in view, what was cut and what came from memory can be seen.
+    const msgs = Array.isArray(e.messages) ? (e.messages as { label?: unknown; text?: unknown; chars?: unknown }[]) : [];
+    const tools = Array.isArray(e.tools) ? (e.tools as unknown[]).map(String) : [];
+    title = "Prompt";
+    meta = [`~${Number(e.tokens ?? 0).toLocaleString()} tokens`, `${msgs.length} parts`, `${tools.length} tools`].join(" · ");
+    for (const m of msgs) {
+      const label = `${String(m.label ?? "")} · ${Number(m.chars ?? 0).toLocaleString()} characters`;
+      parts.push(typeof m.text === "string" && m.text ? block(label, m.text, false) : h("small", { class: "prompt-part" }, label));
+    }
+    parts.push(block("Tools", tools.join(", "), false));
   } else if (e.kind === "tool") {
     title = `Tool · ${String(e.name ?? "")}${e.error ? " · error" : ""}`;
     parts.push(block("Arguments", e.args, false), block("Result", e.result, false));

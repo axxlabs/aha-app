@@ -44,6 +44,38 @@ describe("Details line (SPEC §7.4)", () => {
     expect(body.hidden).toBe(true);
   });
 
+  it("shows the prompt the model was given, each part labelled and collapsed (SPEC §7.4)", () => {
+    const { client } = fakeClient();
+    const d = detailsLines(client);
+    const el = d.line(9, "t9");
+    el.querySelector("button")!.click();
+    const prompt = ev("0", "prompt", {
+      tokens: 21000,
+      tools: ["web_search", "topic_read"],
+      messages: [
+        { label: "System prompt (the same on every request)", chars: 9000, text: "" },
+        { label: "Context: today, the person, what sha remembers", chars: 40, text: "<context>…" },
+        { label: "Cut here", chars: 70, text: "[42 earlier messages of this topic aren't shown here; topic_read 7 reads them]" },
+        { label: "sha's notes on this topic (memory)", chars: 30, text: "[sha's notes on this topic, covering what's cut above:\nhotel near Alfama]" },
+        { label: "This message", chars: 14, text: "and the hotel?" },
+      ],
+    });
+    d.trace(9, [prompt]);
+    const row = el.querySelector(".trace-row")!;
+    expect(row.textContent).toContain("Prompt");
+    expect(row.textContent).toContain("~21,000 tokens · 5 parts · 2 tools");
+    expect(row.querySelector(".prompt-part")!.textContent).toBe("System prompt (the same on every request) · 9,000 characters");
+    const sections = [...row.querySelectorAll("details")];
+    expect(sections.map((x) => x.querySelector("summary")!.textContent)).toEqual([
+      "Context: today, the person, what sha remembers · 40 characters",
+      "Cut here · 70 characters",
+      "sha's notes on this topic (memory) · 30 characters",
+      "This message · 14 characters",
+      "Tools",
+    ]);
+    expect(sections.every((x) => !x.open)).toBe(true); // collapsed
+  });
+
   it("an earlier request's line, opened later, shows what the computer kept", () => {
     const { client } = fakeClient();
     const d = detailsLines(client);

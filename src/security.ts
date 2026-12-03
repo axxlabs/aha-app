@@ -23,6 +23,15 @@ export interface Place {
 export interface SecurityUi {
   close(): void;
   show(items: Place[], openAny?: boolean): void;
+  /** Esc and Back clear the filter first, then close the pane (2026-12-03); false if it was empty. */
+  clearFilter(): boolean;
+}
+
+/** Whether a row matches what's typed in the filter: its name, how it's reached, its address, or a linked one's. */
+export function matches(p: Place, q: string): boolean {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = [p.name, p.how, p.dest, ...p.members.flatMap((m) => [m.name, m.dest])].join(" ").toLowerCase();
+  return words.every((w) => hay.includes(w));
 }
 
 export const LEVEL_NAMES: Record<string, string> = {
@@ -81,6 +90,8 @@ export function places(raw: unknown): Place[] {
 export function openSecurity(client: Client, onClose: () => void): SecurityUi {
   const close = h("button", { class: "icon-btn", type: "button", "aria-label": "Close" }, icon(ICONS.close));
   const list = h("div", { class: "places" }, h("p", { class: "fine" }, client.computer ? "Loading…" : "Your computer is offline."));
+  // A filter over the rows (2026-12-03): every word typed must appear in the row's name or address.
+  const filterBox = h("input", { type: "search", class: "filter", placeholder: "Filter", "aria-label": "Filter Security", autocapitalize: "off", spellcheck: "false" }) as HTMLInputElement;
   // One switch for every site (SPEC §5.7, 2026-12-03): opening a site to read it never asks. Typing, sending and
   // searching still do, and so does an address sha put together with data in it.
   const openAny = h("input", { type: "checkbox", disabled: "" }) as HTMLInputElement;
@@ -99,9 +110,28 @@ export function openSecurity(client: Client, onClose: () => void): SecurityUi {
     h("header", {}, h("h2", {}, "Security"), close),
     h("p", { class: "fine" }, "Where sha asked you first, and how often. Choose how far it may go there without asking."),
     openAnyRow,
+    filterBox,
     list,
   );
   const { shut } = openSheet("Security", content, onClose);
+  const clearFilter = (): boolean => {
+    if (!filterBox.value) return false;
+    filterBox.value = "";
+    ui.show(last);
+    return true;
+  };
+  filterBox.oninput = () => ui.show(last);
+  // Esc inside the pane: the filter first, then the pane (2026-12-03).
+  content.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "Escape" && clearFilter()) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+    true,
+  );
   close.onclick = shut;
   void client.send({ t: "security_request" });
 
@@ -125,13 +155,15 @@ export function openSecurity(client: Client, onClose: () => void): SecurityUi {
 
   ui = {
     close: shut,
+    clearFilter,
     show(items, on) {
       if (typeof on === "boolean") {
         openAny.checked = on;
         openAny.disabled = false;
       }
       last = items;
-      const rows = sorted(items, sort);
+      const q = filterBox.value.trim();
+      const rows = sorted(q ? items.filter((p) => matches(p, q)) : items, sort);
       list.replaceChildren(
         ...(items.length ? [heads()] : []),
         ...(items.length
@@ -185,6 +217,7 @@ export function openSecurity(client: Client, onClose: () => void): SecurityUi {
               return h("div", {}, row, panel);
             })
           : [h("p", { class: "fine" }, "Nothing yet. Each time sha asks you before doing something, it shows here.")]),
+        ...(items.length && !rows.length ? [h("p", { class: "fine" }, "Nothing matches.")] : []),
       );
     },
   };

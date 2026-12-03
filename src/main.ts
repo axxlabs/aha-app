@@ -272,7 +272,7 @@ async function chat(store: Store, identity: Identity): Promise<void> {
       // (2026-11-29: with the focus in the chat, Escape did nothing while Settings was open beside it).
       if (settingsUi || memoryUi || securityUi) {
         e.preventDefault();
-        closePanes();
+        if (!securityUi?.clearFilter()) closePanes(); // Security's filter first, then the pane (2026-12-03)
         return;
       }
       if (document.querySelector("dialog[open]")) return; // any other dialog or popup takes Escape itself
@@ -1018,7 +1018,9 @@ async function chat(store: Store, identity: Identity): Promise<void> {
     const dialog = document.querySelector<HTMLDialogElement>("dialog.ask[open]");
     const other = document.querySelector<HTMLDialogElement>("dialog[open]:not(.sheet)");
     if (dialog) dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
-    else if (settingsUi || memoryUi || securityUi) closePanes();
+    else if (securityUi?.clearFilter()) {
+      // Security's filter first, then the pane (2026-12-03)
+    } else if (settingsUi || memoryUi || securityUi) closePanes();
     else if (other) {
       if (other.dispatchEvent(new Event("cancel", { cancelable: true }))) other.close();
     } else if (details?.closeOpen()) {

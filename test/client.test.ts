@@ -119,3 +119,16 @@ describe("release window (SPEC §10.2)", () => {
     expect(computerOutOfDate(7, null)).toBe(false); // a hot-staging computer
   });
 });
+
+describe("Security filter (SPEC §5.7)", () => {
+  it("keeps the rows where every word typed is in the name, the channel or the address, linked ones included", async () => {
+    const { matches } = await import("../src/security");
+    const row = (name: string, dest: string, how = "site", members: { dest: string; name: string; how: string }[] = []) =>
+      ({ dest, name, how, count: 1, last: 0, level: "ask", levels: ["ask"], person: false, members });
+    expect(matches(row("web.whatsapp.com", "site:web.whatsapp.com"), "whatsapp")).toBe(true);
+    expect(matches(row("Natalia", "chat:whatsapp.com:Natalia", "whatsapp.com"), "whats nat")).toBe(true);
+    expect(matches(row("waitrose.com", "site:waitrose.com"), "whatsapp")).toBe(false);
+    const linked = row("Sam", "email:sam@example.com", "email", [{ dest: "chat:whatsapp.com:Sam", name: "Sam", how: "whatsapp.com" }]);
+    expect(matches(linked, "whatsapp")).toBe(true);
+  });
+});

@@ -446,3 +446,8 @@ header.top .right .icon-btn { color: var(--accent); background: var(--accent-sof
 
 /* Security's one switch (SPEC §5.7): the box first, then what it does. */
 .row.open-any { justify-content: flex-start; cursor: pointer; }
+
+/* Security's filter (2026-12-03): narrows the rows as the person types. */
+.security .filter { display: block; width: 100%; box-sizing: border-box; margin: 8px 0 4px; padding: 7px 10px;
+  font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card);
+  color: var(--ink); }

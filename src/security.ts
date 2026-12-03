@@ -22,7 +22,7 @@ export interface Place {
 
 export interface SecurityUi {
   close(): void;
-  show(items: Place[]): void;
+  show(items: Place[], openAny?: boolean): void;
 }
 
 export const LEVEL_NAMES: Record<string, string> = {
@@ -81,11 +81,24 @@ export function places(raw: unknown): Place[] {
 export function openSecurity(client: Client, onClose: () => void): SecurityUi {
   const close = h("button", { class: "icon-btn", type: "button", "aria-label": "Close" }, icon(ICONS.close));
   const list = h("div", { class: "places" }, h("p", { class: "fine" }, client.computer ? "Loading…" : "Your computer is offline."));
+  // One switch for every site (SPEC §5.7, 2026-12-03): opening a site to read it never asks. Typing, sending and
+  // searching still do, and so does an address sha put together with data in it.
+  const openAny = h("input", { type: "checkbox", disabled: "" }) as HTMLInputElement;
+  const openAnyRow = h("label", { class: "row open-any" }, openAny, h("span", {}, "Open websites to read without asking", h("small", {}, "Typing, sending and searching still ask.")));
+  openAny.onchange = async () => {
+    const want = openAny.checked;
+    openAny.disabled = true;
+    if (!(await client.send({ t: "security_open_any", on: want }))) {
+      openAny.checked = !want;
+      openAny.disabled = false;
+    }
+  };
   const content = h(
     "div",
     { class: "sheet-in security" },
     h("header", {}, h("h2", {}, "Security"), close),
     h("p", { class: "fine" }, "Where sha asked you first, and how often. Choose how far it may go there without asking."),
+    openAnyRow,
     list,
   );
   const { shut } = openSheet("Security", content, onClose);
@@ -112,7 +125,11 @@ export function openSecurity(client: Client, onClose: () => void): SecurityUi {
 
   ui = {
     close: shut,
-    show(items) {
+    show(items, on) {
+      if (typeof on === "boolean") {
+        openAny.checked = on;
+        openAny.disabled = false;
+      }
       last = items;
       const rows = sorted(items, sort);
       list.replaceChildren(

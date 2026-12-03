@@ -736,8 +736,8 @@ async function chat(store: Store, identity: Identity): Promise<void> {
       if (id !== searchId || !filterBox.value.trim()) return; // an answer to what was typed before
       view.filter(new Map(found.map((x) => [x.topic, x.count])));
     },
-    security(items) {
-      securityUi?.show(items);
+    security(items, openAny) {
+      securityUi?.show(items, openAny);
     },
     topics(list) {
       view.topics(list);

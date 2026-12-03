@@ -443,3 +443,6 @@ header.top .right .icon-btn { color: var(--accent); background: var(--accent-sof
 .prompt-bar .topic { background: #4C8BD8; }
 .prompt-bar .notes { background: #9B6BD3; }
 .prompt-bar .request { background: #3FA36B; }
+
+/* Security's one switch (SPEC §5.7): the box first, then what it does. */
+.row.open-any { justify-content: flex-start; cursor: pointer; }

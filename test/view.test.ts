@@ -287,8 +287,18 @@ describe("the chat view (SPEC §4.1, §7.4)", () => {
       ["part topic", "20%"],
       ["part request", "10%"],
     ]);
-    expect(parts[3].title).toBe("This topic's messages: 200 tokens");
-    expect(bar.title).toBe("The latest request's prompt: 500 of 1,000 tokens");
+    // hovered anywhere: every part, its tokens and its share of the window
+    expect(bar.title).toBe(
+      [
+        "Prompt: 500 of 1,000 tokens (50%)",
+        "System prompt: 100 (10%)",
+        "Tool definitions: 50 (5%)",
+        "Context: today, you, what sha remembers: 50 (5%)",
+        "This topic's messages: 200 (20%)",
+        "This request: 100 (10%)",
+      ].join("\n"),
+    );
+    expect(parts[3].title).toBe(bar.title);
   });
 
   it("drops what's before the history's start", () => {

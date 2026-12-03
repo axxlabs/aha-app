@@ -423,14 +423,19 @@ export function chatView(d: ViewDeps) {
     }
     const { window: size, parts } = t.prompt;
     const total = parts.reduce((s, [, n]) => s + n, 0);
-    el.title = `The latest request's prompt: ${total.toLocaleString()} of ${size.toLocaleString()} tokens`;
-    el.setAttribute("aria-label", el.title);
+    // Hovered, every part with its tokens and share of the window (2026-12-03).
+    const pct = (n: number) => `${((100 * n) / size).toFixed(n && (100 * n) / size < 1 ? 1 : 0)}%`;
+    el.title = [
+      `Prompt: ${total.toLocaleString()} of ${size.toLocaleString()} tokens (${pct(total)})`,
+      ...parts.map(([kind, n]) => `${PART_NAMES[kind] ?? kind}: ${n.toLocaleString()} (${pct(n)})`),
+    ].join("\n");
+    el.setAttribute("aria-label", el.title.replaceAll("\n", "; "));
     el.replaceChildren(
       ...parts.map(([kind, n]) => {
         const seg = document.createElement("span");
         seg.className = `part ${kind}`;
         seg.style.width = `${(100 * n) / size}%`;
-        seg.title = `${PART_NAMES[kind] ?? kind}: ${n.toLocaleString()} tokens`;
+        seg.title = el!.title; // the whole list, wherever on the bar the pointer is
         return seg;
       }),
     );

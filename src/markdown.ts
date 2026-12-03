@@ -54,7 +54,7 @@ md.core.ruler.push("email_labels", (state) => {
       // A mailto: link (linkify makes one of every address): the whole link becomes the tag.
       const href = t.type === "link_open" ? String(t.attrGet("href") ?? "") : "";
       if (href.toLowerCase().startsWith("mailto:")) {
-        out.push(label(safeDecode(href.slice(7)))); // a malformed one (%E0%A4%A) stays as written (SHA-17)
+        out.push(label(safeDecode(href.slice(7)))); // a malformed one (%E0%A4%A) stays as written
         while (i < kids.length && kids[i].type !== "link_close") i++;
         continue;
       }

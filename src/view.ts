@@ -179,7 +179,7 @@ export function chatView(d: ViewDeps) {
       try {
         made = d.node(it);
       } catch (e) {
-        // One item that can't be drawn must not break the chat on every open (SHA-17): show it as plain text
+        // One item that can't be drawn must not break the chat on every open: show it as plain text
         console.error("item not drawn", e);
         made = document.createElement("div");
         made.className = "sha";

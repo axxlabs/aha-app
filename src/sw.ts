@@ -42,7 +42,7 @@ async function previewFrom(data: unknown): Promise<string | null> {
     if (!identity) return null;
     const payload = pushOpen(b64d(identity.pushKey, 32), data as SealedPush) as { preview?: unknown; seq?: unknown };
     // A preview is shown once: a push whose item isn't newer than the last one shown is a replay (the gateway or the
-    // push service sending an old one again), so it gets the fixed text (SHA-22)
+    // push service sending an old one again), so it gets the fixed text
     const seq = typeof payload.seq === "number" ? payload.seq : -1;
     const last = (await store.get<number>("pushSeq")) ?? -1;
     if (seq <= last) return null;

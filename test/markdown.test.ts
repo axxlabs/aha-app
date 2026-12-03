@@ -56,7 +56,7 @@ describe("dates", () => {
   });
 });
 
-describe("malformed mailto links (SHA-17)", () => {
+describe("malformed mailto links", () => {
   it("draws instead of throwing", () => {
     expect(() => render("[me](mailto:%E0%A4%A)", [])).not.toThrow();
     expect(() => render("write to mailto:%ZZ@x.example", [])).not.toThrow();

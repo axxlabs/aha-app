@@ -54,7 +54,7 @@ md.core.ruler.push("email_labels", (state) => {
       // A mailto: link (linkify makes one of every address): the whole link becomes the tag.
       const href = t.type === "link_open" ? String(t.attrGet("href") ?? "") : "";
       if (href.toLowerCase().startsWith("mailto:")) {
-        out.push(label(decodeURIComponent(href.slice(7))));
+        out.push(label(safeDecode(href.slice(7)))); // a malformed one (%E0%A4%A) stays as written (SHA-17)
         while (i < kids.length && kids[i].type !== "link_close") i++;
         continue;
       }
@@ -89,4 +89,13 @@ export function formatDate(d: Date, now = new Date()): string {
 /** A reply as safe HTML; `accounts`: the person's connected addresses, tagged in their own colour. */
 export function render(text: string, accounts: string[] = []): string {
   return md.render(text, { accounts });
+}
+
+/** decodeURIComponent, or the text as it is when it isn't valid percent-encoding: a reply must always draw. */
+function safeDecode(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
 }

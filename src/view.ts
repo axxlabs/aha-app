@@ -175,7 +175,16 @@ export function chatView(d: ViewDeps) {
   function elementFor(it: Item): HTMLElement | null {
     let el = els.get(it.seq);
     if (!el) {
-      const made = d.node(it);
+      let made: HTMLElement | null;
+      try {
+        made = d.node(it);
+      } catch (e) {
+        // One item that can't be drawn must not break the chat on every open (SHA-17): show it as plain text
+        console.error("item not drawn", e);
+        made = document.createElement("div");
+        made.className = "sha";
+        made.textContent = String((it as { text?: unknown }).text ?? "");
+      }
       if (!made) return null;
       made.dataset.seq = String(it.seq);
       els.set(it.seq, made);

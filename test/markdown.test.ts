@@ -55,3 +55,10 @@ describe("dates", () => {
     expect(formatDate(new Date(2027, 0, 1), now)).toBe("Fri, 1 of Jan 2027");
   });
 });
+
+describe("malformed mailto links (SHA-17)", () => {
+  it("draws instead of throwing", () => {
+    expect(() => render("[me](mailto:%E0%A4%A)", [])).not.toThrow();
+    expect(() => render("write to mailto:%ZZ@x.example", [])).not.toThrow();
+  });
+});

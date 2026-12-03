@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Axxlabs Limited
 # Build and publish the app for one channel (SPEC §7.4, §10.2), from the public repo:
 #   sha-app-update release [--force]         the newest signed release-N tag → /srv/sha-app (app.sha.axxlabs.ai),
-#                                            once the gateway (SHA_GATEWAY) runs it; main until the first tag
+#                                            once the gateway (SHA_GATEWAY) runs it; no signed tag, nothing built
 #   sha-app-update main <commit> [--force]   that commit of main → /srv/sha-app-staging (staging.app.sha.axxlabs.ai)
 # release runs from sha-app-update@release.timer every 30 seconds and does nothing when its tag hasn't moved;
 # main runs only when the developer asks (scripts/staging.sh in sha-root), never on a timer. `--force` rebuilds.
@@ -46,9 +46,10 @@ if [[ $channel == main ]]; then
 fi
 if [[ $channel == release ]]; then
   # The newest release-N tag signed by a release key (SPEC §10.2), checked against the keys this server was given,
-  # never against anything from the repo. main only while there's no release tag at all.
+  # never against anything from the repo. No verified tag, nothing built: never main (SHA-18).
   SIGNERS="${SHA_RELEASE_SIGNERS:-/etc/sha/release-signers}"
   tags="$(git tag -l 'release-*' | sort -V -r)"
+  [[ -n $tags ]] || { echo "update.sh: no release tag; nothing built" >&2; exit 1; }
   if [[ -n $tags ]]; then
     [[ -s $SIGNERS ]] || { echo "update.sh: no release keys at $SIGNERS; nothing built" >&2; exit 1; }
     for tag in $tags; do
